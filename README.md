@@ -1,6 +1,6 @@
 # Kelime Okur
 
-**Yazar:** Ömer Alp Başer
+**Yapımcı:** Ömer Alp Başer
 
 İngilizce kitap okurken kelimeye dokununca Türkçe karşılığını ve İngilizce anlamını gösterir. Sözlük çevrimdışı çalışır.
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card } from './ui';
 
 export default function Library({ t, books, onOpen, onImport, onDownload, onDelete, busy }) {
@@ -27,6 +27,10 @@ export default function Library({ t, books, onOpen, onImport, onDownload, onDele
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <View style={{ alignSelf: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 10 }}>
+        <Image source={require('../assets/logo.png')} style={{ width: 130, height: 150 }} resizeMode="contain" accessibilityLabel="Kelime Okur" />
+      </View>
+      <Text style={{ textAlign: 'center', color: t.sub }}>Yapımcı: Ömer Alp Başer</Text>
       <Button t={t} label="+ Telefondan kitap ekle (EPUB / TXT)" onPress={onImport} disabled={busy} />
       {busy && <ActivityIndicator color={t.accent} />}
       {books.map((b) => (
@@ -56,7 +60,7 @@ export default function Library({ t, books, onOpen, onImport, onDownload, onDele
         </Card>
       ))}
       <Button t={t} small ghost label="gutenberg.org sitesini aç" onPress={() => Linking.openURL('https://www.gutenberg.org')} />
-      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory.{'\n'}Yazar: Ömer Alp Başer</Text>
+      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory.</Text>
     </ScrollView>
   );
 }
