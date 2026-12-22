@@ -1,15 +1,22 @@
-# Kelime Okur
+# 📖 Kelime Okur
+
+**Okumayı bölmeden İngilizceni geliştir.**
+
+Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve seviyesi aynı sayfada açılsın. Sözlük internetsiz çalışır.
+
+- 📚 EPUB ve TXT kitaplarını aç ya da ücretsiz klasikleri indir
+- 🔍 *take off*, *let alone* gibi kalıpları yakala
+- 🧠 Kaydettiğin kelimeleri 1, 3, 7, 14 ve 30 gün aralıklarla tekrar et
+- ✏️ Öğrendiğin kelimeleri metinde işaretli gör
+- 📊 Kelimenin ve kitabın tahmini A1–C2 seviyesini öğren
+- 🔊 Telaffuzu dinle
+- 🌙 Gece modu ve göz filtresiyle rahat oku
+
+Ücret yok, reklam yok, hesap açmak yok. Kitap indirmek ve çevrimiçi çeviri için internet gerekir.
+
+**[⬇️ Son sürümü indir](https://github.com/omer-alp-baser/kelime-okur/releases/latest/download/kelime-okur.apk)**
 
 **Yapımcı:** Ömer Alp Başer
-
-İngilizce kitap okurken kelimeye dokununca Türkçe karşılığını ve İngilizce anlamını gösterir. Sözlük çevrimdışı çalışır.
-
-## Özellikler
-- Aralıklı tekrar kartları (1, 3, 7, 14, 30 gün)
-- Öğrenilen ve bilinen kelimelerin metinde işaretlenmesi
-- A1–C2 etiketi ve kitap zorluk analizi
-- Phrasal verb / deyim yakalama; uzun basıp çoklu kelime seçme
-- Göz filtresi (sıcak renk katmanı) ve gece modu
 
 ## APK alma (ücretsiz)
 - **GitHub:** Bu klasörü bir depoya yükleyin. "Actions" işi bitince APK, "Releases" bölümünde görünür.
