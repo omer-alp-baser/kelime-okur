@@ -60,7 +60,7 @@ export default function Library({ t, books, onOpen, onImport, onDownload, onDele
         </Card>
       ))}
       <Button t={t} small ghost label="gutenberg.org sitesini aç" onPress={() => Linking.openURL('https://www.gutenberg.org')} />
-      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory.</Text>
+      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0).</Text>
     </ScrollView>
   );
 }

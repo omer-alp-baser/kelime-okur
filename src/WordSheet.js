@@ -2,19 +2,27 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
-import { lookup, translateOnline } from './dict';
+import { levelFor, lookup, lookupPhrase, phrasesAt, translateOnline } from './dict';
+import NightFilter from './NightFilter';
 import { Button } from './ui';
 
-export default function WordSheet({ t, selection, saved, onToggleSave, onClose }) {
+export default function WordSheet({ t, selection, saved, known, filter, onToggleSave, onToggleKnown, onClose }) {
   const insets = useSafeAreaInsets();
   const [online, setOnline] = useState({});
   useEffect(() => setOnline({}), [selection]);
   if (!selection) return null;
 
-  const { word, sentence } = selection;
-  const entries = lookup(word);
+  const { word, sentence, offset, phrase } = selection;
+  // phrase: kullanıcı birden çok kelime seçti
+  const exact = phrase ? lookupPhrase(word) : null;
+  const entries = phrase ? (exact ? [exact] : []) : lookup(word);
+  const found = phrase ? [] : phrasesAt(sentence, offset);
   const key = entries[0]?.word ?? word.toLowerCase();
+  const level = phrase ? null : levelFor(word);
   const isSaved = saved.some((s) => s.word === key);
+  const isKnown = known.some((s) => s.word === key);
+  const meaningOf = (e) => e?.tr.slice(0, 3).join(', ') || e?.en[0]?.[1] || '';
+  const makeEntry = (e, w) => ({ word: w, form: word.toLowerCase(), meaning: meaningOf(e) || online.word || '', sentence });
 
   const translate = async (field, text) => {
     setOnline((o) => ({ ...o, [field]: 'Çevriliyor…' }));
@@ -29,12 +37,23 @@ export default function WordSheet({ t, selection, saved, onToggleSave, onClose }
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }} onPress={onClose} accessibilityLabel="Kapat" />
       <View style={{ maxHeight: '70%', backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: insets.bottom + 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 18, paddingBottom: 8 }}>
-          <Text style={{ flex: 1, fontSize: 26, fontWeight: '700', color: t.text }}>{word}</Text>
+          <Text style={{ flex: 1, fontSize: 24, fontWeight: '700', color: t.text }}>{word}</Text>
+          {!!level && <Text style={{ color: t.onAccent, backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, fontWeight: '700' }}>{level}</Text>}
           <Button t={t} small ghost label="🔊" onPress={() => { Speech.stop(); Speech.speak(word, { language: 'en-US' }); }} />
-          <Button t={t} small ghost={!isSaved} label={isSaved ? '★ Kayıtlı' : '☆ Kaydet'}
-            onPress={() => onToggleSave({ word: key, form: word.toLowerCase(), meaning: entries[0]?.tr.slice(0, 3).join(', ') || entries[0]?.en[0]?.[1] || online.word || '', sentence })} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18, paddingBottom: 10 }}>
+          <Button t={t} small ghost={!isSaved} label={isSaved ? '★ Kayıtlı' : '☆ Kaydet'} onPress={() => onToggleSave(makeEntry(entries[0], key))} />
+          <Button t={t} small ghost={!isKnown} label={isKnown ? '✓ Biliniyor' : '✓ Biliyorum'} onPress={() => onToggleKnown(makeEntry(entries[0], key))} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, gap: 14, paddingBottom: 8 }}>
+          {found.map((p) => (
+            <View key={p.word} style={{ borderWidth: 1, borderColor: t.accent, borderRadius: 10, padding: 10, gap: 6 }}>
+              <Text style={{ color: t.sub }}>Kalıp: <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{p.word}</Text></Text>
+              <Text style={{ color: t.accent, fontSize: 17 }}>{meaningOf(p)}</Text>
+              <Button t={t} small ghost label={saved.some((s) => s.word === p.word) ? '★ Kalıp kayıtlı' : '☆ Kalıbı kaydet'}
+                onPress={() => onToggleSave({ word: p.word, meaning: meaningOf(p), sentence })} />
+            </View>
+          ))}
           {entries.length === 0 && <Text style={{ color: t.sub, fontSize: 16 }}>Çevrimdışı sözlükte bulunamadı. Aşağıdan internette çevirebilirsin.</Text>}
           {entries.map((e) => (
             <View key={e.word} style={{ gap: 6 }}>
@@ -56,6 +75,7 @@ export default function WordSheet({ t, selection, saved, onToggleSave, onClose }
           </View>
         </ScrollView>
       </View>
+      <NightFilter level={filter} />
     </Modal>
   );
 }

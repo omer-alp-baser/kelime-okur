@@ -2,6 +2,8 @@
 import sys, json, re, os, collections
 import xml.etree.ElementTree as E
 tei, wn, out = sys.argv[1:4]
+import csv
+here = os.path.dirname(os.path.abspath(__file__))
 ns = '{http://www.tei-c.org/ns/1.0}'
 def key(w): return w.strip().lower()
 def bucket(w): return w[0] if 'a' <= w[0] <= 'z' else '_'
@@ -55,6 +57,40 @@ os.makedirs(out, exist_ok=True)
 for b, d in B.items():
     json.dump(d, open(f'{out}/{b}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(forms, open(f'{out}/forms.json', 'w'), separators=(',', ':'))
+# Kalıplar: WordNet çok kelimeli girişleri + FreeDict + elle yazılmış Türkçe
+phrases = {}
+for p, label in (('verb', 'fiil'), ('adv', 'zarf'), ('adj', 'sıfat')):
+    gloss = {}
+    for line in open(f'{wn}/data.{p}', encoding='utf-8'):
+        if line.startswith(' '): continue
+        head, _, g = line.partition('|')
+        gloss[head.split()[0]] = g.strip().split('; "')[0]
+    for line in open(f'{wn}/index.{p}', encoding='utf-8'):
+        if line.startswith(' '): continue
+        f = line.split()
+        if '_' not in f[0]: continue
+        k = f[0].replace('_', ' ')
+        e = phrases.setdefault(k, [[], []])
+        e[1] += [[label, gloss[o], ''] for o in f[-int(f[2]):][:2]]
+        e[0] = tr.get(k, [])[:8]
+for line in open(f'{here}/phrases-tr.txt', encoding='utf-8'):
+    k, _, v = line.strip().partition('=')
+    if not v: continue
+    e = phrases.setdefault(k, [[], []])
+    e[0] = v.split('; ')
+    e.append(1)  # sık kullanılan: araya nesne girmiş hâli de aranır
+json.dump(phrases, open(f'{out}/phrases.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+# CEFR seviyeleri (CEFR-J + Octanove C1/C2); birden çok sözcük türünde en düşüğü alınır
+levels = {}
+for name in ('cefrj-vocabulary-profile-1.5.csv', 'octanove-vocabulary-profile-c1c2-1.0.csv'):
+    for row in csv.DictReader(open(f'{here}/data/{name}', encoding='utf-8-sig')):
+        for w in row['headword'].split('/'):
+            w, l = w.strip().lower(), row['CEFR'].strip()
+            if w and (w not in levels or l < levels[w]): levels[w] = l
+json.dump(levels, open(f'{out}/cefr.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(phrases), 'kalıp', len(levels), 'seviyeli kelime')
+
 names = sorted(B)
-open(f'{out}/index.js', 'w').write("// otomatik üretildi\nexport const forms = () => require('./forms.json');\nexport const buckets = {\n" + ''.join(f"  '{b}': () => require('./{b}.json'),\n" for b in names) + "};\n")
+open(f'{out}/index.js', 'w').write("// otomatik üretildi\nexport const forms = () => require('./forms.json');\nexport const phrases = () => require('./phrases.json');\nexport const cefr = () => require('./cefr.json');\nexport const buckets = {\n" + ''.join(f"  '{b}': () => require('./{b}.json'),\n" for b in names) + "};\n")
 print(len(tr), 'TR', len(en), 'EN')

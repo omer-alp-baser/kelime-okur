@@ -1,5 +1,7 @@
-import { buckets, forms } from '../assets/dict';
-import { findEntries } from './lemma';
+import { buckets, forms, phrases, cefr } from '../assets/dict';
+import { findEntries, normalize } from './lemma';
+import { findPhrases, matchPhrase, tokenize } from './phrases';
+import { levelOf, analyzeBook } from './level';
 
 // Her harfin dosyası ilk kullanımda yüklenir
 const get = (w) => {
@@ -9,6 +11,10 @@ const get = (w) => {
 };
 
 export const lookup = (word) => findEntries(word, get, forms());
+export const phrasesAt = (sentence, offset) => findPhrases(sentence, offset, phrases(), forms());
+export const lookupPhrase = (text) => matchPhrase(tokenize(text).map((x) => normalize(x.w)), phrases(), forms());
+export const levelFor = (word) => levelOf(word, cefr(), forms());
+export const analyze = (paragraphs) => analyzeBook(paragraphs, cefr(), forms());
 
 export async function translateOnline(text) {
   const url = 'https://api.mymemory.translated.net/get?langpair=en|tr&q=' + encodeURIComponent(text.slice(0, 480));

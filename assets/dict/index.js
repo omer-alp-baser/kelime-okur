@@ -1,5 +1,7 @@
 // otomatik üretildi
 export const forms = () => require('./forms.json');
+export const phrases = () => require('./phrases.json');
+export const cefr = () => require('./cefr.json');
 export const buckets = {
   '_': () => require('./_.json'),
   'a': () => require('./a.json'),
