@@ -1,0 +1,261 @@
+{
+"a": [
+"bir",
+"herhangi bir"
+],
+"an": [
+"bir",
+"herhangi bir"
+],
+"the": [
+"(belirli bir şeyi gösterir; çoğu zaman çevrilmez), o"
+],
+"i": [
+"ben"
+],
+"you": [
+"sen",
+"siz",
+"seni",
+"size"
+],
+"he": [
+"o (erkek)"
+],
+"she": [
+"o (kadın)"
+],
+"it": [
+"o (nesne, hayvan, durum)"
+],
+"we": [
+"biz"
+],
+"they": [
+"onlar"
+],
+"me": [
+"beni",
+"bana"
+],
+"him": [
+"onu, ona (erkek)"
+],
+"her": [
+"onu, ona, onun (kadın)"
+],
+"us": [
+"bizi",
+"bize"
+],
+"them": [
+"onları",
+"onlara"
+],
+"my": [
+"benim"
+],
+"your": [
+"senin",
+"sizin"
+],
+"his": [
+"onun (erkek)"
+],
+"its": [
+"onun (nesne, hayvan)"
+],
+"our": [
+"bizim"
+],
+"their": [
+"onların"
+],
+"this": [
+"bu"
+],
+"that": [
+"şu",
+"o; ki",
+"-diği"
+],
+"these": [
+"bunlar"
+],
+"those": [
+"şunlar",
+"onlar"
+],
+"be": [
+"olmak",
+"bulunmak",
+"-dır"
+],
+"have": [
+"sahip olmak, -si olmak, yemek/içmek, (perfect tense yardımcı fiili)"
+],
+"do": [
+"yapmak, etmek, (soru ve olumsuzluk yardımcı fiili)"
+],
+"will": [
+"-ecek",
+"-acak; irade; vasiyet"
+],
+"would": [
+"-erdi",
+"-ecekti; rica ve istek kipi"
+],
+"can": [
+"-ebilmek; teneke kutu"
+],
+"could": [
+"-ebilirdi",
+"-ebildi"
+],
+"may": [
+"-ebilir",
+"izin verilmek; Mayıs"
+],
+"might": [
+"-ebilir (düşük ihtimal); güç, kudret"
+],
+"must": [
+"-meli",
+"-malı; zorunda olmak"
+],
+"shall": [
+"-ecek",
+"-elim mi"
+],
+"should": [
+"-meli",
+"-malı"
+],
+"of": [
+"-in",
+"-nın; -den; hakkında"
+],
+"to": [
+"-e",
+"-a; -mek için"
+],
+"in": [
+"içinde",
+"-de"
+],
+"on": [
+"üzerinde",
+"-de"
+],
+"at": [
+"-de",
+"-da; -e doğru"
+],
+"for": [
+"için; -dir (süre); çünkü"
+],
+"with": [
+"ile",
+"birlikte"
+],
+"from": [
+"-den",
+"-dan"
+],
+"by": [
+"tarafından; yanında; ile; -e kadar"
+],
+"and": [
+"ve"
+],
+"or": [
+"veya",
+"yoksa"
+],
+"but": [
+"ama",
+"fakat; -den başka"
+],
+"not": [
+"değil",
+"-me",
+"-ma"
+],
+"if": [
+"eğer",
+"-se; -ip -mediği"
+],
+"as": [
+"olarak; gibi; -ken; çünkü"
+],
+"so": [
+"bu yüzden; çok",
+"öyle; böylece"
+],
+"than": [
+"-den (karşılaştırma)"
+],
+"then": [
+"sonra; o zaman; öyleyse"
+],
+"there": [
+"orada, oraya; (there is: var)"
+],
+"what": [
+"ne"
+],
+"who": [
+"kim; -en",
+"-an"
+],
+"which": [
+"hangi; -en",
+"ki o"
+],
+"when": [
+"ne zaman; -diği zaman"
+],
+"where": [
+"nerede; -diği yer"
+],
+"why": [
+"niçin",
+"neden"
+],
+"how": [
+"nasıl; ne kadar"
+],
+"myself": [
+"kendim"
+],
+"yourself": [
+"kendin"
+],
+"himself": [
+"kendisi (erkek)"
+],
+"herself": [
+"kendisi (kadın)"
+],
+"itself": [
+"kendisi"
+],
+"ourselves": [
+"kendimiz"
+],
+"themselves": [
+"kendileri"
+],
+"each": [
+"her biri, her"
+],
+"grandfather": [
+"büyükbaba, dede"
+],
+"grandmother": [
+"büyükanne, nine"
+],
+"breathtaking": [
+"nefes kesici"
+]
+}

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Kelime Okur",
+    "slug": "kelime-okur",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.kelimeokur.app",
+      "versionCode": 1
+    },
+    "plugins": [],
+    "icon": "./assets/icon.png"
+  }
+}
