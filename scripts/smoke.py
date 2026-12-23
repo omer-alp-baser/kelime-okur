@@ -43,6 +43,11 @@ def tap(text, seconds=30):
     x, y = wait(text, seconds)
     adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(2)
 
+def swipe_up():
+    # Koordinatlar ekran boyutuna göre
+    w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
+    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.35)), '400'); time.sleep(1)
+
 def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 
 if 'Success' not in adb('install', '-r', sys.argv[1]): fail('kurulamadı')
@@ -66,11 +71,11 @@ if '--online' in sys.argv:
     def reveal(text):
         for _ in range(8):
             if find(text): return
-            adb('shell', 'input', 'swipe', '500', '1600', '500', '700', '300'); time.sleep(1)
+            swipe_up()
     reveal('Örn. Sherlock'); tap('Örn. Sherlock')
     adb('shell', 'input', 'text', 'Robinson'); adb('shell', 'input', 'keyevent', '66'); time.sleep(3)
     for _ in range(45):
-        adb('shell', 'input', 'swipe', '500', '1400', '500', '700', '300')
+        swipe_up()
         if find('İndir ve ekle'): break
         if find('Arama yapılamadı'): fail('arama sunucudan yanıt alamadı')
         time.sleep(1)
