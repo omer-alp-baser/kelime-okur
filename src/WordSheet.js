@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { HIGHLIGHTS, highlightColor } from './theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import { levelFor, lookup, lookupPhrase, phrasesAt, translateOnline } from './dict';
 import NightFilter from './NightFilter';
 import { Button } from './ui';
 
-export default function WordSheet({ t, selection, saved, known, filter, onToggleSave, onToggleKnown, onClose }) {
+export default function WordSheet({ t, selection, saved, known, prefs, note, onToggleSave, onToggleKnown, onNote, onRemoveNote, onClose }) {
   const insets = useSafeAreaInsets();
   const [online, setOnline] = useState({});
-  useEffect(() => setOnline({}), [selection]);
+  const [text, setText] = useState('');
+  useEffect(() => { setOnline({}); setText(note?.note || ''); }, [selection]);
   if (!selection) return null;
 
   const { word, sentence, offset, phrase } = selection;
@@ -73,9 +75,22 @@ export default function WordSheet({ t, selection, saved, known, filter, onToggle
             <Button t={t} small ghost label="🌐 Kelimeyi çevir" onPress={() => translate('word', word)} />
             <Button t={t} small ghost label="🌐 Cümleyi çevir" onPress={() => translate('sentence', sentence)} />
           </View>
+          <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 10, gap: 8 }}>
+            <Text style={{ color: t.sub }}>Cümlenin altını çiz</Text>
+            <Text style={{ color: t.text, fontStyle: 'italic' }}>{sentence}</Text>
+            <TextInput value={text} onChangeText={setText} placeholder="Not (isteğe bağlı), sonra bir renk seç" placeholderTextColor={t.sub} multiline
+              style={{ borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 10, color: t.text }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {Object.keys(HIGHLIGHTS).map((color) => (
+                <Pressable key={color} accessibilityLabel={`${color} renk`} onPress={() => onNote(color, text.trim())}
+                  style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: highlightColor(t, color), borderWidth: note?.color === color ? 3 : 1, borderColor: note?.color === color ? t.text : t.line }} />
+              ))}
+              {note && <Button t={t} small ghost label="Çizgiyi sil" onPress={() => { onRemoveNote(note.id); setText(''); }} />}
+            </View>
+          </View>
         </ScrollView>
       </View>
-      <NightFilter level={filter} />
+      <NightFilter level={prefs.filter} dim={prefs.dim} />
     </Modal>
   );
 }

@@ -4,7 +4,10 @@
 
 Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve seviyesi aynı sayfada açılsın. Sözlük internetsiz çalışır.
 
-- 📚 EPUB ve TXT kitaplarını aç ya da ücretsiz klasikleri indir
+- 📚 EPUB, PDF, MOBI ve TXT kitaplarını aç ya da ücretsiz klasikleri indir
+- 🖍️ Cümlelerin altını renkli çiz, not ekle; metin, PDF veya görsel kart olarak paylaş
+- 🔖 Yer imi, kitap içi arama, raflar ve yedekle / geri yükle
+- 🎨 Aydınlık, sepya, karanlık tema; yazı, aralık ve sayfa ayarları
 - 🔍 *take off*, *let alone* gibi kalıpları yakala
 - 🧠 Kaydettiğin kelimeleri 1, 3, 7, 14 ve 30 gün aralıklarla tekrar et
 - ✏️ Öğrendiğin kelimeleri metinde işaretli gör
@@ -25,7 +28,13 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 ## Bilgisayarda deneme
 `npm install` ve `npx expo start` (Expo Go ile açılır; Expo Go APK üretmez).
 
+## Sınırlamalar
+- PDF'ler düz metin olarak gösterilir; taranmış (resim) PDF'ler okunamaz.
+- DRM korumalı kitaplar ve HUFF/CDIC sıkıştırmalı MOBI dosyaları açılmaz.
+- Otomatik bulut eşitlemesi yoktur; yedek dosyasıyla taşınır.
+
 ## Lisanslar
+- pdf.js: Apache 2.0 (https://mozilla.github.io/pdf.js/)
 - CEFR-J Vocabulary Profile 1.5, Yukio Tono, Tokyo University of Foreign Studies (http://www.cefr-j.org), kaynak belirtilerek kullanılır
 - Octanove Vocabulary Profile C1/C2 1.0, CC BY-SA 4.0 (https://github.com/openlanguageprofiles/olp-en-cefrj)
 - FreeDict English-Turkish: GPL 2.0 veya sonrası (https://freedict.org)

@@ -22,3 +22,4 @@ export async function deleteBook(id) {
 
 export const readText = (asset) => new File(asset.uri).text();
 export const readBytes = async (asset) => new File(asset.uri).arrayBuffer();
+export const readBase64 = async (asset) => new File(asset.uri).base64();

@@ -8,6 +8,7 @@ import JSZip from 'jszip';
 const dir = mkdtempSync(path.join(tmpdir(), 'k-'));
 copyFileSync('src/lemma.js', dir + '/lemma.mjs');
 for (const m of ['phrases', 'level', 'srs']) writeFileSync(`${dir}/${m}.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./lemma'", "'./lemma.mjs'"));
+writeFileSync(dir + '/package.json', '{}');
 writeFileSync(dir + '/parse.mjs', readFileSync('src/parse.js', 'utf8').replace("'jszip'", `'${pathToFileURL(path.resolve('node_modules/jszip/lib/index.js'))}'`));
 const { findEntries } = await import(pathToFileURL(dir + '/lemma.mjs'));
 const { parseEpub, parseText } = await import(pathToFileURL(dir + '/parse.mjs'));
@@ -64,3 +65,45 @@ assert.strictEqual(review({ box: 3 }, false, now).box, 0);
 const paragraphs = eval(sampleText.slice(sampleText.indexOf('paragraphs: ') + 12, sampleText.lastIndexOf(']') + 1));
 console.log('örnek hikâye analizi', JSON.stringify(analyzeBook(paragraphs, cefr, forms)));
 console.log('kalıp, seviye ve tekrar testleri geçti');
+
+for (const m of ['book', 'backup', 'gutenberg']) copyFileSync(`src/${m}.js`, `${dir}/${m}.mjs`);
+writeFileSync(dir + '/mobi.mjs', readFileSync('src/mobi.js', 'utf8').replace("'./parse'", "'./parse.mjs'"));
+const { layoutPages, pageOf, positionOf, searchBook, chapters } = await import(pathToFileURL(dir + '/book.mjs'));
+const { mergeBackup } = await import(pathToFileURL(dir + '/backup.mjs'));
+const { parseOpds, searchBooks } = await import(pathToFileURL(dir + '/gutenberg.mjs'));
+const { parseMobi, palmDocDecompress } = await import(pathToFileURL(dir + '/mobi.mjs'));
+
+const long = ['CHAPTER I', 'One two three. '.repeat(100).trim(), 'End here.'];
+const pages = layoutPages(long, 300);
+assert(pages.length > 4 && pages.every((p) => p.reduce((n, x) => n + x.text.length, 0) <= 320));
+assert.strictEqual(pages.flat().filter((x) => x.i === 1).map((x) => x.text).join(' '), long[1]);
+assert.strictEqual(pageOf(pages, 2), pages.length - 1);
+// Her sayfanın konumu yine o sayfaya döner; dizilim değişse de metin korunur
+pages.forEach((p, n) => assert.strictEqual(pageOf(pages, positionOf(p[0].i, p[0].from)), n));
+const wide = layoutPages(long, 700);
+const middle = pages[3][0];
+assert(wide[pageOf(wide, positionOf(middle.i, middle.from))].some((x) => x.i === middle.i && x.from <= middle.from && middle.from < x.from + x.text.length + 1));
+assert.deepStrictEqual(searchBook(long, 'END').map((r) => r.i), [2]);
+assert.deepStrictEqual(chapters([...long, 'Part of me wanted to go.']).map((c) => c.i), [0]);
+
+const empty = { books: [], words: [{ word: 'a' }], known: [], notes: [], bookmarks: { x: [1] }, pos: {} };
+const merged = mergeBackup(empty, { app: 'kelime-okur', books: [{ id: '1', title: 'T', paragraphs: ['p'] }], words: [{ word: 'a' }, { word: 'b' }], known: [{ word: 'a' }], notes: [{ id: 'n' }], bookmarks: { x: [1, 2] }, pos: { 1: 3 } });
+assert.deepStrictEqual(merged.books, [{ id: '1', title: 'T' }]);
+assert.deepStrictEqual([merged.words.length, merged.known.length, merged.bookmarks.x, merged.pos], [2, 0, [1, 2], { 1: 3 }]);
+assert.throws(() => mergeBackup(empty, {}));
+
+const opds = '<feed><entry><id>https://www.gutenberg.org/ebooks/search.opds/?x</id><title>Sort</title></entry><entry><updated>x</updated><id>https://www.gutenberg.org/ebooks/521.opds</id><title>Robinson Crusoe &amp; more</title><content type="text">Daniel Defoe</content></entry></feed>';
+assert.deepStrictEqual(parseOpds(opds), [{ id: 521, title: 'Robinson Crusoe & more', author: 'Daniel Defoe', url: 'https://www.gutenberg.org/ebooks/521.txt.utf-8' }]);
+globalThis.fetch = async (url) => url.includes('opds') ? Promise.reject(new Error('x')) : { ok: true, json: async () => ({ results: [{ id: 1, title: 'B', authors: [{ name: 'A' }] }] }) };
+assert.strictEqual((await searchBooks('b'))[0].author, 'A');
+
+// PalmDoc: "abcabc " + boşluk kodlaması
+assert.strictEqual(String.fromCharCode(...palmDocDecompress(Uint8Array.from([97, 98, 99, 0x80, 0x18, 0xe1]))), 'abcabc a');
+const html = Buffer.from('<html><body><p>Hello mobi world.</p><p>Second &amp; last.</p></body></html>');
+const head = Buffer.alloc(16 + 232 + 4);
+head.writeUInt16BE(1, 0); head.writeUInt16BE(1, 8); head.write('MOBI', 16); head.writeUInt32BE(232, 20); head.writeUInt32BE(65001, 28);
+head.writeUInt32BE(248, 84); head.writeUInt32BE(4, 88); head.write('Test', 248);
+const pdb = Buffer.alloc(78 + 16);
+pdb.write('BOOKMOBI', 60); pdb.writeUInt16BE(2, 76); pdb.writeUInt32BE(94, 78); pdb.writeUInt32BE(94 + head.length, 86);
+assert.deepStrictEqual(parseMobi(Buffer.concat([pdb, head, html])), { title: 'Test', paragraphs: ['Hello mobi world.', 'Second & last.'] });
+console.log('sayfalama, yedek, arama ve MOBI testleri geçti');
