@@ -1,0 +1,84 @@
+# Sanal Android cihazda APK'yı açıp temel ekranlara dokunur. Kullanım: python3 scripts/smoke.py uygulama.apk [--online]
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as E
+
+P = 'com.kelimeokur.app'
+def adb(*a): return subprocess.run(['adb', *a], capture_output=True, text=True, errors='replace').stdout
+
+def nodes():
+    for _ in range(5):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+        try: return list(E.fromstring(adb('exec-out', 'cat', '/sdcard/ui.xml')).iter('node'))
+        except E.ParseError: time.sleep(2)
+    return []
+
+def find(text):
+    for n in nodes():
+        if text in n.get('text', '') or text == n.get('content-desc'):
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+
+def shot(name):
+    os.makedirs('shots', exist_ok=True)
+    with open(f'shots/{name}.png', 'wb') as f: subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=f)
+
+def fail(why):
+    shot('hata')
+    print('BASARISIZ:', why)
+    print(adb('logcat', '-d', '-b', 'crash')[-6000:])
+    print(adb('logcat', '-d', '-s', 'AndroidRuntime:E', 'ReactNativeJS:*')[-3000:])
+    print('EKRAN:', [n.get('text') for n in nodes() if n.get('text')][:20])
+    sys.exit(1)
+
+def wait(text, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        if not adb('shell', 'pidof', P).strip(): fail(f'uygulama kapandı ("{text}" beklenirken)')
+        at = find(text)
+        if at: return at
+        time.sleep(1)
+    fail(f'"{text}" görünmedi')
+
+def tap(text, seconds=30):
+    x, y = wait(text, seconds)
+    adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(2)
+
+def swipe_up():
+    # Koordinatlar ekran boyutuna göre
+    w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
+    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.35)), '400'); time.sleep(1)
+
+def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+
+if 'Success' not in adb('install', '-r', sys.argv[1]): fail('kurulamadı')
+adb('logcat', '-c')
+adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1')
+# Sürecin başlaması için bekle
+for _ in range(60):
+    if adb('shell', 'pidof', P).strip(): break
+    time.sleep(1)
+time.sleep(8)
+wait('Yapımcı', 90); shot('1-kitaplar')
+tap('Tekrar ('); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
+tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
+tap('fond'); wait('Biliyorum'); shot('3-sozluk')
+tap('Kaydet'); back()
+tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
+tap('☰'); wait('Yer imleri'); back()
+back(); wait('Yapımcı')
+
+if '--online' in sys.argv:
+    def reveal(text):
+        for _ in range(8):
+            if find(text): return
+            swipe_up()
+    reveal('Örn. Sherlock'); tap('Örn. Sherlock')
+    adb('shell', 'input', 'text', 'Robinson'); adb('shell', 'input', 'keyevent', '66'); time.sleep(3)
+    for _ in range(45):
+        swipe_up()
+        if find('İndir ve ekle'): break
+        if find('Arama yapılamadı'): fail('arama sunucudan yanıt alamadı')
+        time.sleep(1)
+    shot('5-arama'); tap('İndir ve ekle'); wait('Eklendi', 90); shot('6-indirildi')
+
+print('BASARILI')
