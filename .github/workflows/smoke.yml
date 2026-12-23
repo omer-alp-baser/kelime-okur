@@ -1,0 +1,19 @@
+name: smoke
+on:
+  push:
+    branches: [crash-test]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for v in v3 v5; do curl -fsSL -o $v.apk https://github.com/${{ github.repository }}/releases/download/$v/kelime-okur.apk; done
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash smoke.sh
