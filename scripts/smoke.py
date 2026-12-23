@@ -25,7 +25,9 @@ def shot(name):
 def fail(why):
     shot('hata')
     print('BASARISIZ:', why)
-    print(adb('logcat', '-d', '-s', 'AndroidRuntime:E', 'ReactNativeJS:*')[-6000:])
+    print(adb('logcat', '-d', '-b', 'crash')[-6000:])
+    print(adb('logcat', '-d', '-s', 'AndroidRuntime:E', 'ReactNativeJS:*')[-3000:])
+    print('EKRAN:', [n.get('text') for n in nodes() if n.get('text')][:20])
     sys.exit(1)
 
 def wait(text, seconds=30):
@@ -46,6 +48,11 @@ def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 if 'Success' not in adb('install', '-r', sys.argv[1]): fail('kurulamadı')
 adb('logcat', '-c')
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1')
+# Sürecin başlaması için bekle
+for _ in range(60):
+    if adb('shell', 'pidof', P).strip(): break
+    time.sleep(1)
+time.sleep(8)
 wait('Yapımcı', 90); shot('1-kitaplar')
 tap('Tekrar ('); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
