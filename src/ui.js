@@ -4,7 +4,7 @@ import NightFilter from './NightFilter';
 
 export function Button({ t, label, onPress, ghost, disabled, small, flex, tab }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
+    <Pressable onPress={onPress} disabled={!!disabled} accessibilityRole="button"
       style={{ flex, flexGrow: tab ? 1 : undefined, paddingVertical: small || tab ? 8 : 12, paddingHorizontal: tab ? 6 : small ? (flex ? 4 : 12) : 16, borderRadius: 10, borderWidth: 1, borderColor: ghost ? t.line : t.accent, backgroundColor: ghost ? 'transparent' : t.accent, opacity: disabled ? 0.35 : 1, alignItems: 'center' }}>
       <Text numberOfLines={flex ? 1 : undefined} style={{ color: ghost ? t.text : t.onAccent, fontWeight: '600', fontSize: tab ? 13 : small ? 14 : 16 }}>{label}</Text>
     </Pressable>

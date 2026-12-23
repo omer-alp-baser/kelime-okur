@@ -37,7 +37,7 @@ export default function Library({ t, prefs, books, sample, onOpen, onImport, onD
         <Image source={require('../assets/logo.png')} style={{ width: 96, height: 110 }} resizeMode="contain" accessibilityLabel="Kelime Okur" />
       </View>
       <Text style={{ textAlign: 'center', color: t.sub }}>Yapımcı: Ömer Alp Başer</Text>
-      <Button t={t} label="+ Kitap ekle (EPUB, PDF, MOBI, TXT)" onPress={onImport} disabled={busy} />
+      <Button t={t} label="+ Kitap ekle (EPUB, PDF, MOBI, TXT)" onPress={onImport} disabled={!!busy} />
       {!!busy && <View style={{ gap: 4, alignItems: 'center' }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.sub }}>{busy}</Text></View>}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
