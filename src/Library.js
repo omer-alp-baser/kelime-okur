@@ -5,7 +5,7 @@ import { Button, Card, Choice, Sheet } from './ui';
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, prefs, books, sample, onOpen, onImport, onDownload, onDelete, onUpdate, onBackup, onRestore, busy }) {
+export default function Library({ t, prefs, books, samples, onOpen, onImport, onDownload, onDelete, onUpdate, onBackup, onRestore, busy }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
@@ -44,14 +44,14 @@ export default function Library({ t, prefs, books, sample, onOpen, onImport, onD
         {shelves.map(([v, name]) => <Button key={v} t={t} small ghost={shelf !== v} label={name} onPress={() => setShelf(v)} />)}
       </ScrollView>
       {visible.length === 0 && <Text style={{ color: t.sub }}>Bu rafta kitap yok. Kitabın ⋯ düğmesinden rafını seçebilirsin.</Text>}
-      {[...visible, ...(shelf === 'all' ? [sample] : [])].map((b) => (
+      {[...visible, ...(shelf === 'all' ? samples : [])].map((b) => (
         <Pressable key={b.id} onPress={() => onOpen(b)}>
           <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: t.text, fontSize: 17 }}>📖 {b.title}</Text>
-              {b.id !== 'sample' && <Text style={{ color: t.sub, fontSize: 13 }}>{STATUSES.find(([v]) => v === (b.status || 'todo'))[1]}{b.tag ? ` · ${b.tag}` : ''}</Text>}
+              {!b.id.startsWith('sample') && <Text style={{ color: t.sub, fontSize: 13 }}>{STATUSES.find(([v]) => v === (b.status || 'todo'))[1]}{b.tag ? ` · ${b.tag}` : ''}</Text>}
             </View>
-            {b.id !== 'sample' && <Button t={t} small ghost label="⋯" onPress={() => { setEditing(b.id); setTag(b.tag || ''); }} />}
+            {!b.id.startsWith('sample') && <Button t={t} small ghost label="⋯" onPress={() => { setEditing(b.id); setTag(b.tag || ''); }} />}
           </Card>
         </Pressable>
       ))}
@@ -73,6 +73,8 @@ export default function Library({ t, prefs, books, sample, onOpen, onImport, onD
         </Card>
       ))}
       <Button t={t} small ghost label="gutenberg.org sitesini aç" onPress={() => Linking.openURL('https://www.gutenberg.org')} />
+      <Text style={{ color: t.sub }}>Japonca: Aozora Bunko'dan "テキストファイル" (ZIP) indirip yukarıdaki düğmeyle ekle.</Text>
+      <Button t={t} small ghost label="Aozora Bunko sitesini aç (日本語)" onPress={() => Linking.openURL('https://www.aozora.gr.jp/')} />
 
       <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', marginTop: 12 }}>Yedekle / taşı</Text>
       <Text style={{ color: t.sub }}>Kitaplar, kelimeler, notlar ve kaldığın yer tek dosyaya yazılır. Drive'a kaydedip başka cihazda geri yükleyebilirsin.</Text>
@@ -80,7 +82,7 @@ export default function Library({ t, prefs, books, sample, onOpen, onImport, onD
         <Button t={t} small ghost flex={1} label="Yedek al" onPress={onBackup} disabled={!!busy} />
         <Button t={t} small ghost flex={1} label="Geri yükle" onPress={onRestore} disabled={!!busy} />
       </View>
-      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0). PDF: pdf.js (Apache 2.0).</Text>
+      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0). PDF: pdf.js (Apache 2.0). Japonca: JMdict (EDRDG) ve Langle verisi (CC BY-SA 4.0), KANJIDIC, JLPT listeleri (J. Sinclair, tanos.co.uk).</Text>
 
       {edited && (
         <Sheet t={t} prefs={prefs} title={edited.title} onClose={() => setEditing(null)}>

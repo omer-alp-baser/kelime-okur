@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { levelFor } from './dict';
+import { levelForJa } from './ja';
 import { Button, Card } from './ui';
 
 export default function Words({ t, saved, known, onRemove, onForget }) {
@@ -10,10 +11,11 @@ export default function Words({ t, saved, known, onRemove, onForget }) {
       {saved.map((s) => (
         <Card t={t} key={s.word} style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ flex: 1, color: t.text, fontSize: 18, fontWeight: '700' }}>{s.word} <Text style={{ color: t.sub, fontSize: 13 }}>{levelFor(s.word)}</Text></Text>
-            <Button t={t} small ghost label="🔊" onPress={() => Speech.speak(s.word, { language: 'en-US' })} />
+            <Text style={{ flex: 1, color: t.text, fontSize: 18, fontWeight: '700' }}>{s.word} <Text style={{ color: t.sub, fontSize: 13 }}>{s.lang === 'ja' ? levelForJa(s.word) : levelFor(s.word)}</Text></Text>
+            <Button t={t} small ghost label="🔊" onPress={() => Speech.speak(s.reading || s.word, { language: s.lang === 'ja' ? 'ja-JP' : 'en-US' })} />
             <Button t={t} small ghost label="Sil" onPress={() => onRemove(s.word)} />
           </View>
+          {!!s.reading && <Text style={{ color: t.text }}>{s.reading}</Text>}
           <Text style={{ color: t.accent, fontSize: 16 }}>{s.meaning}</Text>
           {!!s.sentence && <Text style={{ color: t.sub, fontStyle: 'italic' }}>{s.sentence}</Text>}
           {!!s.due && <Text style={{ color: t.sub, fontSize: 12 }}>Sonraki tekrar: {s.due.split('-').reverse().join('.')}</Text>}

@@ -10,6 +10,9 @@ import { fetchWithTimeout } from './src/gutenberg';
 import { mergeBackup } from './src/backup';
 import { shareFile } from './src/export';
 import { sample } from './src/sample';
+import { sampleJa } from './src/ja/sample';
+import { cleanAozora, decodeJapanese, tidy } from './src/ja/text';
+import JSZip from 'jszip';
 import { THEMES, defaultPrefs, withDefaults } from './src/theme';
 import { Button } from './src/ui';
 import Library from './src/Library';
@@ -63,7 +66,8 @@ export default function App() {
     return () => sub.remove();
   }, [book, tab]);
 
-  const addBook = async (title, paragraphs) => {
+  const addBook = async (title, raw) => {
+    const paragraphs = raw.map(tidy).filter(Boolean);
     if (!paragraphs.length) throw new Error('Kitapta okunabilir metin yok (taranmış sayfalar desteklenmez)');
     const id = String(Date.now());
     await store.saveBook(id, paragraphs);
@@ -87,12 +91,23 @@ export default function App() {
     return r.canceled ? null : r.assets[0];
   };
 
+  // TXT: UTF-8 ya da Japonca Shift_JIS / EUC-JP
+  const textBook = (bytes, utf8) => parseText(cleanAozora((decodeJapanese(bytes) ?? utf8).replace(/\r\n?/g, '\n')));
+
   const importBook = () => run('Kitap ekleniyor…', async () => {
     const asset = await pick();
     if (!asset) return;
-    const type = asset.name.match(/\.(epub|txt|pdf|mobi|azw3|azw|prc)$/i)?.[1].toLowerCase();
+    const type = asset.name.match(/\.(epub|txt|zip|pdf|mobi|azw3|azw|prc)$/i)?.[1].toLowerCase();
     const name = asset.name.replace(/\.[^.]+$/, '');
-    if (type === 'txt') return addBook(name, parseText(await store.readText(asset)));
+    if (type === 'txt') return addBook(name, textBook(new Uint8Array(await store.readBytes(asset)), await store.readText(asset)));
+    // Aozora Bunko kitapları içinde TXT olan ZIP olarak iner
+    if (type === 'zip') {
+      const zip = await JSZip.loadAsync(await store.readBytes(asset));
+      const file = Object.values(zip.files).find((f) => /\.txt$/i.test(f.name));
+      if (!file) throw new Error('ZIP içinde TXT dosyası yok');
+      const bytes = await file.async('uint8array');
+      return addBook(name, textBook(bytes, new TextDecoder('utf-8').decode(bytes)));
+    }
     if (type === 'pdf') {
       const { title, paragraphs } = await extractPdf(await store.readBase64(asset));
       return addBook(title || name, paragraphs);
@@ -102,7 +117,7 @@ export default function App() {
       const { title, paragraphs } = type === 'epub' ? await parseEpub(bytes) : parseMobi(bytes);
       return addBook(title || name, paragraphs);
     }
-    throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT');
+    throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT, ZIP');
   });
 
   const download = (r) => run('İndiriliyor…', async () => {
@@ -135,13 +150,13 @@ export default function App() {
 
   const open = async (b) => {
     try {
-      const full = b.id === 'sample' ? sample : { ...b, paragraphs: await store.loadBook(b.id) };
+      const full = b.id === 'sample' ? sample : b.id === 'sample-ja' ? sampleJa : { ...b, paragraphs: await store.loadBook(b.id) };
       // Eski sürümde kaydedilen sayfa numarasını paragraf konumuna çevir
       if (prefs.pos[b.id] === undefined && prefs.pages[b.id]) {
         const before = paginate(full.paragraphs).slice(0, prefs.pages[b.id]).reduce((n, page) => n + page.length, 0);
         changePrefs({ pos: { ...prefs.pos, [b.id]: before } });
       }
-      if (b.id !== 'sample' && (b.status || 'todo') === 'todo') updateBook(b.id, { status: 'reading' });
+      if (!b.id.startsWith('sample') && (b.status || 'todo') === 'todo') updateBook(b.id, { status: 'reading' });
       setBook(full);
     } catch { Alert.alert('Kitap açılamadı'); }
   };
@@ -197,7 +212,7 @@ export default function App() {
               <Button t={t} tab ghost label="Aa" onPress={() => setSettings(true)} />
             </View>
             {tab === 'library' ? (
-              <Library t={t} prefs={prefs} books={books} sample={sample} busy={busy} onOpen={open} onImport={importBook} onDownload={download}
+              <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa]} busy={busy} onOpen={open} onImport={importBook} onDownload={download}
                 onDelete={remove} onUpdate={updateBook} onBackup={backup} onRestore={restore} />
             ) : tab === 'review' ? (
               <Review t={t} saved={saved} onReview={answer} />

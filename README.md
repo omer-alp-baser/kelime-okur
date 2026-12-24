@@ -13,6 +13,7 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 - ✏️ Öğrendiğin kelimeleri metinde işaretli gör
 - 📊 Kelimenin ve kitabın tahmini A1–C2 seviyesini öğren
 - 🔊 Telaffuzu dinle
+- 🇯🇵 Japonca: dokununca kelime, okunuş ve kanji bilgisi, JLPT (N5–N1) seviyesi ve kitap analizi
 - 🌙 Gece modu ve göz filtresiyle rahat oku
 
 Ücret yok, reklam yok, hesap açmak yok. Kitap indirmek ve çevrimiçi çeviri için internet gerekir.
@@ -34,6 +35,9 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 - Otomatik bulut eşitlemesi yoktur; yedek dosyasıyla taşınır.
 
 ## Lisanslar
+- Japonca sözlük: npm `@langle/ja` ve `@langle/ja-en` paketleri (CC BY-SA 4.0): JMdict (EDRDG), English Wiktionary ve diğer kaynaklar; bazı İngilizce anlamlar bu pakette yapay zekâ ile yazılmıştır. Veriler seçilip yeniden biçimlendirilmiştir.
+- Kanji: KANJIDIC (EDRDG, CC BY-SA 4.0), davidluzgouveia/kanji-data aracılığıyla
+- JLPT listeleri: jamsinclair/open-anki-jlpt-decks (MIT), tanos.co.uk listelerine dayanır (CC BY). Resmî JLPT listesi yoktur; seviyeler tahminidir.
 - pdf.js: Apache 2.0 (https://mozilla.github.io/pdf.js/)
 - CEFR-J Vocabulary Profile 1.5, Yukio Tono, Tokyo University of Foreign Studies (http://www.cefr-j.org), kaynak belirtilerek kullanılır
 - Octanove Vocabulary Profile C1/C2 1.0, CC BY-SA 4.0 (https://github.com/openlanguageprofiles/olp-en-cefrj)

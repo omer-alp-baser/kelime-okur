@@ -67,6 +67,21 @@ tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); 
 tap('☰'); wait('Yer imleri'); back()
 back(); wait('Yapımcı')
 
+# Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
+def reveal_down(text):
+    for _ in range(6):
+        if find(text): return
+        swipe_up()
+reveal_down('Japonca örnek'); tap('Japonca örnek'); wait('1 / ')
+# Paragrafın başındaki 私 kelimesine dokun
+for n in nodes():
+    if '図書館' in n.get('text', ''):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        adb('shell', 'input', 'tap', str(x1 + 15), str(y1 + 20)); break
+wait('Biliyorum'); shot('7-japonca-sozluk'); wait('わたし'); back()
+tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
+back(); wait('Ara' if find('Ara') else 'Kitaplar')
+
 if '--online' in sys.argv:
     def reveal(text):
         for _ in range(8):

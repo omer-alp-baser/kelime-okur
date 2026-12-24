@@ -1,6 +1,6 @@
 // Sayfalama, arama, bölüm listesi. Konumlar paragraf numarasıyla tutulur;
 // böylece yazı boyutu değişse de yer imleri ve notlar kaymaz.
-export const sentences = (text) => text.match(/[^.!?]+[.!?]*["”’']?\s*|[.!?]+\s*/g) || [text];
+export const sentences = (text) => text.match(/[^.!?。！？]+[.!?。！？]*["”’'」』）]?\s*|[.!?。！？]+[」』）]?\s*/g) || [text];
 
 // Her sayfa {i: paragraf numarası, text} parçalarından oluşur; uzun paragraflar cümle sınırından bölünür
 export function layoutPages(paragraphs, capacity) {
@@ -31,8 +31,9 @@ export function pageOf(pages, position) {
   return found < 0 ? 0 : found;
 }
 
-export const capacityFor = (width, height, { size, line, margin }) =>
-  Math.max(250, Math.floor(((width - margin * 2) / (size * 0.52)) * ((height - 170) / (size * line)) * 0.82));
+// Japonca karakterler Latin harflerinin yaklaşık iki katı genişliktedir
+export const capacityFor = (width, height, { size, line, margin }, japanese) =>
+  Math.max(japanese ? 120 : 250, Math.floor(((width - margin * 2) / (size * (japanese ? 1.05 : 0.52))) * ((height - 170) / (size * line)) * 0.82));
 
 export function searchBook(paragraphs, query, limit = 100) {
   const q = query.trim().toLowerCase();
@@ -48,4 +49,5 @@ export function searchBook(paragraphs, query, limit = 100) {
 }
 
 export const chapters = (paragraphs) =>
-  paragraphs.map((text, i) => ({ i, text })).filter((x) => x.text.length < 90 && /^(chapter|part|book|letter|stave)\b[\s.:—-]*([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|the)\b/i.test(x.text));
+  paragraphs.map((text, i) => ({ i, text })).filter((x) => x.text.length < 90 && (/^(chapter|part|book|letter|stave)\b[\s.:—-]*([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|the)\b/i.test(x.text)
+    || /^(第[一二三四五六七八九十百0-9０-９]+[章話節部回]|[一二三四五六七八九十]{1,3}$)/.test(x.text)));

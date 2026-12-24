@@ -12,7 +12,7 @@ function splitLong(p) {
   if (p.length <= 1500) return [p];
   const out = [];
   let cur = '';
-  for (const s of p.match(/[^.!?]+[.!?]*["”’']?\s*|[.!?]+\s*/g) || [p]) {
+  for (const s of p.match(/[^.!?。！？]+[.!?。！？]*["”’'」』）]?\s*|[.!?。！？]+[」』）]?\s*/g) || [p]) {
     if (cur.length + s.length > 1000 && cur) { out.push(cur.trim()); cur = ''; }
     cur += s;
   }
@@ -34,7 +34,7 @@ export function parseText(text) {
 
 export function htmlToParagraphs(html) {
   const body = html.replace(/^[\s\S]*?<body[^>]*>/i, '')
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|rt|rp)\b[\s\S]*?<\/\1>/gi, '')
     .replace(/\s+/g, ' ')
     .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>|<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, '');

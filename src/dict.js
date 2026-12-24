@@ -16,8 +16,8 @@ export const lookupPhrase = (text) => matchPhrase(tokenize(text).map((x) => norm
 export const levelFor = (word) => levelOf(word, cefr(), forms());
 export const analyze = (paragraphs) => analyzeBook(paragraphs, cefr(), forms());
 
-export async function translateOnline(text) {
-  const url = 'https://api.mymemory.translated.net/get?langpair=en|tr&q=' + encodeURIComponent(text.slice(0, 480));
+export async function translateOnline(text, from = 'en') {
+  const url = `https://api.mymemory.translated.net/get?langpair=${from}|tr&q=` + encodeURIComponent(text.slice(0, 480));
   const res = await fetch(url);
   const json = await res.json();
   if (!res.ok || Number(json.responseStatus) !== 200) throw new Error('Çeviri alınamadı');

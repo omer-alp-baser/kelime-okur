@@ -28,8 +28,9 @@ export default function Review({ t, saved, onReview }) {
       <Card t={t} style={{ gap: 14, minHeight: 260, justifyContent: 'center', alignItems: 'center' }}>
         <Text style={{ color: t.text, fontSize: 32, fontWeight: '700' }}>{card.word}</Text>
         {!!card.sentence && <Text style={{ color: t.sub, fontStyle: 'italic', textAlign: 'center' }}>{card.sentence}</Text>}
+        {shown && !!card.reading && <Text style={{ color: t.text, fontSize: 22 }}>{card.reading}</Text>}
         {shown && <Text style={{ color: t.accent, fontSize: 20, textAlign: 'center' }}>{card.meaning}</Text>}
-        <Button t={t} small ghost label="🔊 Dinle" onPress={() => Speech.speak(card.word, { language: 'en-US' })} />
+        <Button t={t} small ghost label="🔊 Dinle" onPress={() => Speech.speak(card.reading || card.word, { language: card.lang === 'ja' ? 'ja-JP' : 'en-US' })} />
       </Card>
       {shown ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
