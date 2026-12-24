@@ -6,7 +6,7 @@ export const isJapaneseChar = (c) => /[぀-ヿ㐀-鿿々〆ｦ-ﾝ]/.test(c);
 const isKatakana = (s) => /^[ァ-ヿ]+$/.test(s);
 const isHiragana = (s) => /^[ぁ-ゟ]+$/.test(s);
 const hasKanji = (s) => /[㐀-鿿々]/.test(s);
-const PARTICLES = new Set('は が を に で と も の へ や か ね よ な わ ぞ さ から まで より ので のに けど けれど だけ しか など って という ばかり ほど くらい ながら には では とは への でも です だ だった でした だろう でしょう じゃ ます ました ん'.split(' '));
+export const PARTICLES = new Set('は が を に で と も の へ や か ね よ な わ ぞ さ から まで より ので のに けど けれど だけ しか など って という ばかり ほど くらい ながら には では とは への でも です だ だった でした だろう でしょう じゃ ます ました ん'.split(' '));
 // Yardımcı biçimlerin kendisi de kelime sayılır
 const FUNCTION = new Set(['です', 'だ', 'だった', 'でした', 'だろう', 'でしょう', 'ます', 'ました', 'ません', 'ない', 'なかった', 'ん', 'た', 'て']);
 

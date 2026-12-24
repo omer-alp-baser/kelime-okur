@@ -3,7 +3,7 @@ import { kanji, shards } from '../../assets/ja';
 import { lookup } from '../dict';
 import common from './common';
 import kanjiTr from './kanji-tr';
-import { analyzeJapanese, kanjiIn, makeSegmenter } from './segment';
+import { analyzeJapanese, kanjiIn, makeSegmenter, PARTICLES } from './segment';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const get = (part) => (w) => {
@@ -53,6 +53,8 @@ export function lookupJa(surface, base) {
     if (tokens.length === 1) words.push(tokens[0].base);
   }
   words = [...new Set(words.flatMap((w) => (head(w) ? [w] : alias(w) || [])))];
+  // Ekler için yalnızca ekin kendisi gösterilir (は için "はあ" değil)
+  if (PARTICLES.has(surface) && head(surface)) words = [surface];
   const entries = words.slice(0, 3).map(entryOf).filter(Boolean);
   const table = kanji();
   const characters = kanjiIn(entries[0]?.word || surface, table).concat(kanjiIn(surface, table));

@@ -80,6 +80,9 @@ for fx, fy in [(0.5, 0.5), (0.03, 0.15), (0.3, 0.5), (0.7, 0.5), (0.3, 0.2), (0.
     adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fx)), str(int(y1 + (y2 - y1) * fy))); time.sleep(5)
     print('dokunma', fx, fy, box, bool(find('Biliyorum')))
     if find('Biliyorum'): break
+wait('Biliyorum'); back()
+# Baştaki 私 kanjili bir kelime
+adb('shell', 'input', 'tap', str(x1 + 8), str(y1 + 12)); time.sleep(3)
 wait('Biliyorum'); shot('7-japonca-sozluk'); wait('Kanji'); back()
 tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
 back(); wait('Ara' if find('Ara') else 'Kitaplar')
