@@ -73,12 +73,14 @@ def reveal_down(text):
         if find(text): return
         swipe_up()
 reveal_down('Japonca örnek'); tap('Japonca örnek'); wait('1 / ')
-# Paragrafın başındaki 私 kelimesine dokun
-for n in nodes():
-    if '図書館' in n.get('text', ''):
-        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-        adb('shell', 'input', 'tap', str(x1 + 15), str(y1 + 20)); break
-wait('Biliyorum'); shot('7-japonca-sozluk'); wait('わたし'); back()
+# Paragraf içinde birkaç noktaya dokun (nokta ve virgüle denk gelebilir)
+box = next(n.get('bounds') for n in nodes() if '図書館' in n.get('text', ''))
+x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))
+for fx, fy in [(0.5, 0.5), (0.03, 0.15), (0.3, 0.5), (0.7, 0.5), (0.3, 0.2), (0.6, 0.8), (0.15, 0.8)]:
+    adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fx)), str(int(y1 + (y2 - y1) * fy))); time.sleep(5)
+    print('dokunma', fx, fy, box, bool(find('Biliyorum')))
+    if find('Biliyorum'): break
+wait('Biliyorum'); shot('7-japonca-sozluk'); wait('Kanji'); back()
 tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
 back(); wait('Ara' if find('Ara') else 'Kitaplar')
 
