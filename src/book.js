@@ -48,6 +48,52 @@ export function searchBook(paragraphs, query, limit = 100) {
   return out;
 }
 
-export const chapters = (paragraphs) =>
-  paragraphs.map((text, i) => ({ i, text })).filter((x) => x.text.length < 90 && (/^(chapter|part|book|letter|stave)\b[\s.:—-]*([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|the)\b/i.test(x.text)
-    || /^(第[一二三四五六七八九十百0-9０-９]+[章話節部回]|[一二三四五六七八九十]{1,3}$)/.test(x.text)));
+const LATIN = /^(chapter|part|book|letter|stave)\b[\s.:—-]*(?:the\s+(?=[a-z]))?([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|last)\b/i;
+const JAPANESE = /^第([一二三四五六七八九十百0-9０-９]+)([章話節部回])/;
+const NUMERAL = /^[一二三四五六七八九十]{1,3}$/;
+
+function heading(text) {
+  if (text.length >= 90) return null;
+  let m = text.match(LATIN);
+  if (m) return { kind: m[1].toLowerCase(), no: m[2].toLowerCase() };
+  m = text.match(JAPANESE);
+  if (m) return { kind: m[2], no: m[1] };
+  return NUMERAL.test(text) ? { kind: '数', no: text } : null;
+}
+
+// İki başlık arasında bundan az metin varsa arada gerçek bir bölüm yoktur
+const MIN_BODY = 300;
+const FIRST = ['i', '1', 'one', 'first', '一', '１'];
+
+// Kitabın baş tarafındaki içindekiler sayfası da "Chapter 1, Chapter 2…" satırları içerir.
+// Metinsiz art arda gelen başlıklar gruplanır; grupta aynı tür başlık tekrar ediyorsa
+// (Chapter 1'den hemen sonra Chapter 2) o grup içindekiler sayfasıdır ve listeye alınmaz.
+export function chapters(paragraphs) {
+  const groups = [];
+  const count = new Map();
+  let body = Infinity;
+  paragraphs.forEach((text, i) => {
+    const h = heading(text);
+    if (!h) { body += text.length; return; }
+    const key = h.kind + ' ' + h.no;
+    count.set(key, (count.get(key) || 0) + 1);
+    if (body >= MIN_BODY) groups.push([]);
+    groups[groups.length - 1].push({ i, text, key, ...h });
+    body = 0;
+  });
+  return groups.flatMap((group) => {
+    const kinds = new Set(group.map((h) => h.kind));
+    if (kinds.size === group.length) return group; // "Part I" + "Chapter I" gibi
+    // İçindekiler hemen asıl başlığa bitişikse sondaki gerçek başlıkları kurtar
+    const real = [];
+    const used = new Set();
+    for (let n = group.length - 1; n >= 0; n--) {
+      const h = group[n];
+      if (used.has(h.kind) || !(FIRST.includes(h.no) || count.get(h.key) === 1)) break;
+      used.add(h.kind);
+      real.unshift(h);
+    }
+    // Tek başına kalan, başka yerde geçmeyen bir satır içindekilerin son maddesidir
+    return real.some((h) => FIRST.includes(h.no)) ? real : [];
+  }).map(({ i, text }) => ({ i, text }));
+}

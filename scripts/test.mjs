@@ -86,6 +86,18 @@ assert(wide[pageOf(wide, positionOf(middle.i, middle.from))].some((x) => x.i ===
 assert.deepStrictEqual(searchBook(long, 'END').map((r) => r.i), [2]);
 assert.deepStrictEqual(chapters([...long, 'Part of me wanted to go.']).map((c) => c.i), [0]);
 
+// İçindekiler sayfasındaki başlıklar listeye girmez
+const body = 'He walked along the street and thought about it for a long while. '.repeat(10);
+const titles = (p) => chapters(p).map((c) => `${c.i}:${c.text}`);
+const toc = ['Contents', 'PART I', 'CHAPTER I', 'CHAPTER II', 'PART II', 'CHAPTER I', 'CHAPTER II'];
+const text = ['PART I', 'CHAPTER I', body, 'CHAPTER II', body, 'PART II', 'CHAPTER I', body, 'CHAPTER II', body];
+const real = (from) => ['PART I', 'CHAPTER I', 'CHAPTER II', 'PART II', 'CHAPTER I', 'CHAPTER II']
+  .map((t, n) => `${from + [0, 1, 3, 5, 6, 8][n]}:${t}`);
+assert.deepStrictEqual(titles([...toc, body, ...text]), real(toc.length + 1)); // arada önsöz var
+assert.deepStrictEqual(titles([...toc, ...text]), real(toc.length)); // içindekiler metne bitişik
+assert.deepStrictEqual(titles(['CHAPTER I. Down', 'CHAPTER II. Pool', 'CHAPTER I.', 'Down', body, 'CHAPTER II.', body]), ['2:CHAPTER I.', '5:CHAPTER II.']);
+assert.deepStrictEqual(titles(['第一章', '第二章', body, '第一章', body, '第二章', body]), ['3:第一章', '5:第二章']);
+
 const empty = { books: [], words: [{ word: 'a' }], known: [], notes: [], bookmarks: { x: [1] }, pos: {} };
 const merged = mergeBackup(empty, { app: 'kelime-okur', books: [{ id: '1', title: 'T', paragraphs: ['p'] }], words: [{ word: 'a' }, { word: 'b' }], known: [{ word: 'a' }], notes: [{ id: 'n' }], bookmarks: { x: [1, 2] }, pos: { 1: 3 } });
 assert.deepStrictEqual(merged.books, [{ id: '1', title: 'T' }]);
