@@ -33,8 +33,8 @@ export function Sheet({ t, prefs, title, onClose, children }) {
 export const Choice = ({ t, label, value, options, onChange }) => (
   <View style={{ gap: 6 }}>
     <Text style={{ color: t.sub }}>{label}</Text>
-    <View style={{ flexDirection: 'row', gap: 6 }}>
-      {options.map(([v, name]) => <Button key={String(v)} t={t} small flex={1} ghost={v !== value} label={name} onPress={() => onChange(v)} />)}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {options.map(([v, name]) => <Button key={String(v)} t={t} small flex={options.length > 3 ? undefined : 1} ghost={v !== value} label={name} onPress={() => onChange(v)} />)}
     </View>
   </View>
 );

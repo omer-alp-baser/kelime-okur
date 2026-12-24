@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { day, isDue } from './srs';
+import { speechOf } from './lang';
 import { Button, Card } from './ui';
 
 export default function Review({ t, saved, onReview }) {
@@ -21,7 +22,7 @@ export default function Review({ t, saved, onReview }) {
     );
   }
 
-  const answer = (knew) => { setShown(false); onReview(card.word, knew); };
+  const answer = (knew) => { setShown(false); onReview(card, knew); };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
       <Text style={{ color: t.sub }}>Bugün {due.length} kart kaldı</Text>
@@ -30,7 +31,7 @@ export default function Review({ t, saved, onReview }) {
         {!!card.sentence && <Text style={{ color: t.sub, fontStyle: 'italic', textAlign: 'center' }}>{card.sentence}</Text>}
         {shown && !!card.reading && <Text style={{ color: t.text, fontSize: 22 }}>{card.reading}</Text>}
         {shown && <Text style={{ color: t.accent, fontSize: 20, textAlign: 'center' }}>{card.meaning}</Text>}
-        <Button t={t} small ghost label="🔊 Dinle" onPress={() => Speech.speak(card.reading || card.word, { language: card.lang === 'ja' ? 'ja-JP' : 'en-US' })} />
+        <Button t={t} small ghost label="🔊 Dinle" onPress={() => Speech.speak(card.reading || card.word, { language: speechOf(card.lang) })} />
       </Card>
       {shown ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>

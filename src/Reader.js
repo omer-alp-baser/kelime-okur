@@ -5,12 +5,13 @@ import { analyzeJa, segmentJa } from './ja';
 import { isJapanese, JLPT } from './ja/segment';
 import { LEVELS } from './level';
 import { normalize } from './lemma';
+import { analyzeBookEu } from './eu';
+import { clean, detectLanguage, splitWords } from './eu/core';
+import { EU, LANGS } from './lang';
 import { capacityFor, chapters, layoutPages, pageOf, positionOf, searchBook, sentences } from './book';
 import { FONTS, highlightColor } from './theme';
 import Settings from './Settings';
-import { Button, Sheet } from './ui';
-
-const WORD = /([A-Za-zÀ-ÿ]+(?:['’-][A-Za-zÀ-ÿ]+)*)/;
+import { Button, Choice, Sheet } from './ui';
 
 const sentenceAt = (text, offset) => {
   let pos = 0;
@@ -24,7 +25,7 @@ const sentenceAt = (text, offset) => {
 // Cümlenin parça içindeki başlangıcı (kalıp araması cümle içi konum ister)
 const offsetIn = ({ text, sentence, at }) => at - Math.max(0, text.lastIndexOf(sentence, at));
 
-const Paragraph = memo(function Paragraph({ piece, japanese, t, prefs, learning, known, marks, start, onWord, onLong }) {
+const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, known, marks, start, onWord, onLong }) {
   const { text, i: paragraph } = piece;
   const ranges = marks.filter((m) => m.p === paragraph).map((m) => {
     const from = text.indexOf(m.sentence);
@@ -32,16 +33,16 @@ const Paragraph = memo(function Paragraph({ piece, japanese, t, prefs, learning,
   }).filter(Boolean);
   const background = (at) => ranges.find(([a, b]) => at >= a && at < b)?.[2];
   // Parçalar: Japoncada sözlükle, diğer dillerde boşluk ve noktalamayla ayrılır
-  let offset = 0;
+  const japanese = lang === 'ja';
   const parts = japanese
     ? segmentJa(text).map((x) => ({ text: x.text, at: x.at, word: x.word, base: x.base }))
-    : text.split(WORD).map((part, i) => { const at = offset; offset += part.length; return { text: part, at, word: i % 2 === 1 }; });
+    : splitWords(text, lang);
   return (
     <Text style={{ color: t.text, fontSize: prefs.size, lineHeight: prefs.size * prefs.line, fontFamily: FONTS[prefs.font], textAlign: prefs.align, marginBottom: 14 }}>
       {parts.map(({ text: part, at, word, base }, i) => {
         const color = background(at);
         if (!word) return color ? <Text key={i} style={{ backgroundColor: color }}>{part}</Text> : part;
-        const w = japanese ? part : normalize(part);
+        const w = japanese ? part : lang === 'en' ? normalize(part) : clean(part);
         // Öğrenilen: renkli ve altı çizili. Bilinen: yalnızca ince alt çizgi
         const style = [
           color && { backgroundColor: color },
@@ -59,7 +60,9 @@ const Paragraph = memo(function Paragraph({ piece, japanese, t, prefs, learning,
 export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord }) {
   const { width, height } = useWindowDimensions();
   const paged = prefs.mode === 'page';
-  const japanese = useMemo(() => isJapanese(book.paragraphs), [book]);
+  const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book]);
+  const lang = prefs.langs?.[book.id] || detected;
+  const japanese = lang === 'ja';
   const capacity = paged ? capacityFor(width, height, prefs, japanese) : japanese ? 700 : 1800;
   const pages = useMemo(() => layoutPages(book.paragraphs, capacity), [book, capacity]);
   const anchor = useRef(position);
@@ -75,8 +78,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const startRef = useRef(null);
   startRef.current = start;
 
-  const learning = useMemo(() => new Set(saved.flatMap((s) => [s.word, s.form])), [saved]);
-  const knownSet = useMemo(() => new Set(known.flatMap((s) => [s.word, s.form])), [known]);
+  const learning = useMemo(() => new Set(saved.filter((s) => (s.lang || 'en') === lang).flatMap((s) => [s.word, s.form])), [saved, lang]);
+  const knownSet = useMemo(() => new Set(known.filter((s) => (s.lang || 'en') === lang).flatMap((s) => [s.word, s.form])), [known, lang]);
   const marks = useMemo(() => notes.filter((n) => n.bookId === book.id), [notes, book.id]);
   const current = Math.min(page, pages.length - 1);
   const marked = bookmarks.filter((p) => pageOf(pages, p) === current);
@@ -116,17 +119,17 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     if (first && first.text === x.text && first.at !== x.at) {
       const [a, b] = first.at < x.at ? [first, x] : [x, first];
       const phrase = x.text.slice(a.at, b.at + b.word.length);
-      if (phrase.length <= 80) { onWord({ word: phrase, sentence: a.sentence, phrase: true, paragraph: x.paragraph, lang: japanese ? 'ja' : 'en' }); return; }
+      if (phrase.length <= 80) { onWord({ word: phrase, sentence: a.sentence, phrase: true, paragraph: x.paragraph, lang }); return; }
     }
-    onWord({ word: x.word, base: x.base, sentence: x.sentence, offset: offsetIn(x), paragraph: x.paragraph, lang: japanese ? 'ja' : 'en' });
-  }, [onWord, japanese]);
+    onWord({ word: x.word, base: x.base, sentence: x.sentence, offset: offsetIn(x), paragraph: x.paragraph, lang });
+  }, [onWord, lang]);
 
   const content = (items) => items.map((piece, i) => (
-    <Paragraph key={`${piece.i}-${i}`} piece={piece} japanese={japanese} t={t} prefs={prefs} learning={learning} known={knownSet} marks={marks}
+    <Paragraph key={`${piece.i}-${i}`} piece={piece} lang={lang} t={t} prefs={prefs} learning={learning} known={knownSet} marks={marks}
       start={start?.text === piece.text ? start.at : null} onWord={tap} onLong={setStart} />
   ));
 
-  const stats = panel === 'stats' ? (japanese ? analyzeJa(book.paragraphs) : analyze(book.paragraphs)) : null;
+  const stats = panel === 'stats' ? (japanese ? analyzeJa(book.paragraphs) : EU.includes(lang) ? analyzeBookEu(lang, book.paragraphs) : analyze(book.paragraphs)) : null;
   const results = panel === 'search' ? searchBook(book.paragraphs, query) : [];
   const row = (key, text, onPress, extra) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -151,7 +154,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         key={`${prefs.mode}-${capacity}-${width}-${jumps}`}
         ref={list}
         data={pages}
-        extraData={[t, prefs, saved, known, notes, start]}
+        extraData={[t, prefs, saved, known, notes, start, lang]}
         horizontal={paged}
         pagingEnabled={paged}
         showsHorizontalScrollIndicator={false}
@@ -188,6 +191,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       {panel === 'go' && (
         <Sheet t={t} prefs={prefs} title="Git" onClose={() => setPanel(null)}>
           <Button t={t} small ghost label="📊 Kitabın zorluk analizi" onPress={() => setPanel('stats')} />
+          <Choice t={t} label="Kitabın dili" value={lang} options={Object.entries(LANGS).map(([v, x]) => [v, x.name])}
+            onChange={(v) => onPrefs({ langs: { ...prefs.langs, [book.id]: v } })} />
           {heading(`Yer imleri (${bookmarks.length})`)}
           {[...bookmarks].sort((a, b) => a - b).map((p) => row(`b${p}`, `🔖 ${(book.paragraphs[Math.floor(p)] || '').slice(Math.round((p % 1) * 10000)).slice(0, 80)}…`, () => jump(p),
             <Button t={t} small ghost label="Sil" onPress={() => onBookmarks(bookmarks.filter((x) => x !== p))} />))}
@@ -200,7 +205,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       )}
       {stats && (
         <Sheet t={t} prefs={prefs} title={`Tahmini seviye: ${stats.level}`} onClose={() => setPanel(null)}>
-          <Text style={{ color: t.sub }}>{stats.unique} farklı kelime{stats.sampled ? ' (kitabın baş kısmından)' : ''}. Yalnızca kelimelere bakan yaklaşık bir ölçümdür.</Text>
+          <Text style={{ color: t.sub }}>{stats.unique} farklı kelime{stats.sampled ? ' (kitabın baş kısmından)' : ''}. Yalnızca kelimelere bakan yaklaşık bir ölçümdür.{EU.includes(lang) ? ' Seviyeler kelimenin günlük dildeki sıklığından tahmin edilir.' : ''}</Text>
           {[...(japanese ? JLPT : LEVELS), '?'].map((l) => (
             <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ width: 70, color: t.text }}>{l === '?' ? 'Liste dışı' : l}</Text>

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { searchBooks } from './gutenberg';
+import { EU, LANGS } from './lang';
 import { Button, Card, Choice, Sheet } from './ui';
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
 export default function Library({ t, prefs, books, samples, onOpen, onImport, onDownload, onDelete, onUpdate, onBackup, onRestore, busy }) {
   const [query, setQuery] = useState('');
+  const [language, setLanguage] = useState('en');
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
   const [shelf, setShelf] = useState('all');
@@ -18,7 +20,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
     setSearching(true);
     setResults(null);
     try {
-      setResults(await searchBooks(query));
+      setResults(await searchBooks(query, language));
     } catch {
       Alert.alert('Arama yapılamadı', 'Kitap sunucusu yanıt vermedi. İnternetini kontrol edip tekrar dene.');
     }
@@ -57,7 +59,8 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
       ))}
 
       <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', marginTop: 12 }}>Ücretsiz kitap bul</Text>
-      <Text style={{ color: t.sub }}>Project Gutenberg'de telifi dolmuş klasikler (internet gerekir). Kitap veya yazar adını İngilizce yaz.</Text>
+      <Text style={{ color: t.sub }}>Project Gutenberg'de telifi dolmuş klasikler (internet gerekir). Kitap veya yazar adını yaz.</Text>
+      <Choice t={t} label="Dil" value={language} options={['en', ...EU].map((v) => [v, LANGS[v].name])} onChange={(v) => { setLanguage(v); setResults(null); }} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search"
           placeholder="Örn. Sherlock Holmes" placeholderTextColor={t.sub} style={[input, { flex: 1 }]} />
@@ -82,7 +85,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
         <Button t={t} small ghost flex={1} label="Yedek al" onPress={onBackup} disabled={!!busy} />
         <Button t={t} small ghost flex={1} label="Geri yükle" onPress={onRestore} disabled={!!busy} />
       </View>
-      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0). PDF: pdf.js (Apache 2.0). Japonca: JMdict (EDRDG) ve Langle verisi (CC BY-SA 4.0), KANJIDIC, JLPT listeleri (J. Sinclair, tanos.co.uk).</Text>
+      <Text style={{ color: t.sub, fontSize: 12, marginTop: 8 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0). PDF: pdf.js (Apache 2.0). Japonca: JMdict (EDRDG) ve Langle verisi (CC BY-SA 4.0), KANJIDIC, JLPT listeleri (J. Sinclair, tanos.co.uk). Almanca, Fransızca, İspanyolca: Langle verisi (Vikisözlük ve diğer kaynaklar, CC BY-SA 4.0); bazı Türkçe anlamlar yapay zekâ ile yazılmıştır.</Text>
 
       {edited && (
         <Sheet t={t} prefs={prefs} title={edited.title} onClose={() => setEditing(null)}>

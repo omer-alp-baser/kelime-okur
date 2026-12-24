@@ -11,6 +11,8 @@ import { mergeBackup } from './src/backup';
 import { shareFile } from './src/export';
 import { sample } from './src/sample';
 import { sampleJa } from './src/ja/sample';
+import { euSamples } from './src/eu/samples';
+import { sameWord } from './src/lang';
 import { cleanAozora, decodeJapanese, tidy } from './src/ja/text';
 import JSZip from 'jszip';
 import { THEMES, defaultPrefs, withDefaults } from './src/theme';
@@ -150,7 +152,7 @@ export default function App() {
 
   const open = async (b) => {
     try {
-      const full = b.id === 'sample' ? sample : b.id === 'sample-ja' ? sampleJa : { ...b, paragraphs: await store.loadBook(b.id) };
+      const full = [sample, sampleJa, ...euSamples].find((s) => s.id === b.id) || { ...b, paragraphs: await store.loadBook(b.id) };
       // Eski sürümde kaydedilen sayfa numarasını paragraf konumuna çevir
       if (prefs.pos[b.id] === undefined && prefs.pages[b.id]) {
         const before = paginate(full.paragraphs).slice(0, prefs.pages[b.id]).reduce((n, page) => n + page.length, 0);
@@ -166,25 +168,23 @@ export default function App() {
     { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
   ]);
 
-  const without = (list, word) => list.filter((x) => x.word !== word);
+  const without = (list, entry) => list.filter((x) => !sameWord(x, entry));
   // Bir kelime ya öğreniliyordur ya da biliniyordur
   const toggleSave = (entry) => {
-    const exists = saved.some((x) => x.word === entry.word);
-    setSaved((s) => (exists ? without(s, entry.word) : [newCard(entry), ...s]));
-    if (!exists) setKnown((k) => without(k, entry.word));
+    const exists = saved.some((x) => sameWord(x, entry));
+    setSaved((s) => (exists ? without(s, entry) : [newCard(entry), ...s]));
+    if (!exists) setKnown((k) => without(k, entry));
   };
   const toggleKnown = (entry) => {
-    const exists = known.some((x) => x.word === entry.word);
-    setKnown((k) => (exists ? without(k, entry.word) : [entry, ...k]));
-    if (!exists) setSaved((s) => without(s, entry.word));
+    const exists = known.some((x) => sameWord(x, entry));
+    setKnown((k) => (exists ? without(k, entry) : [entry, ...k]));
+    if (!exists) setSaved((s) => without(s, entry));
   };
-  const answer = (word, knew) => {
-    const card = saved.find((x) => x.word === word);
-    if (!card) return;
+  const answer = (card, knew) => {
     const next = review(card, knew);
     // Bilinemeyen kart sona gider; 30 günü geçen kart "Bildiklerim"e taşınır
-    setSaved((s) => (next ? [...without(s, word), next] : without(s, word)));
-    if (!next) setKnown((k) => [card, ...without(k, word)]);
+    setSaved((s) => (next ? [...without(s, card), next] : without(s, card)));
+    if (!next) setKnown((k) => [card, ...without(k, card)]);
   };
 
   const note = book && selection ? notes.find((n) => n.bookId === book.id && n.p === selection.paragraph && n.sentence === selection.sentence) : null;
@@ -212,12 +212,12 @@ export default function App() {
               <Button t={t} tab ghost label="Aa" onPress={() => setSettings(true)} />
             </View>
             {tab === 'library' ? (
-              <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa]} busy={busy} onOpen={open} onImport={importBook} onDownload={download}
+              <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} busy={busy} onOpen={open} onImport={importBook} onDownload={download}
                 onDelete={remove} onUpdate={updateBook} onBackup={backup} onRestore={restore} />
             ) : tab === 'review' ? (
               <Review t={t} saved={saved} onReview={answer} />
             ) : tab === 'words' ? (
-              <Words t={t} saved={saved} known={known} onRemove={(w) => setSaved((s) => without(s, w))} onForget={(w) => setKnown((k) => without(k, w))} />
+              <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
             ) : (
               <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
             )}

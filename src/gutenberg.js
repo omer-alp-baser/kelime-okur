@@ -32,12 +32,14 @@ export async function fetchWithTimeout(url, ms = 20000, read = 'text') {
   }
 }
 
-export async function searchBooks(query) {
+export async function searchBooks(query, lang = 'en') {
   const q = encodeURIComponent(query.trim());
+  // "l.de" gibi ek, resmi aramada dili süzer
+  const filter = lang === 'en' ? '' : encodeURIComponent(` l.${lang}`);
   try {
-    const found = parseOpds(await fetchWithTimeout(`https://www.gutenberg.org/ebooks/search.opds/?query=${q}`, 15000));
+    const found = parseOpds(await fetchWithTimeout(`https://www.gutenberg.org/ebooks/search.opds/?query=${q}${filter}`, 15000));
     if (found.length) return found.slice(0, 20);
   } catch { /* yedek kaynağa geç */ }
-  const json = await fetchWithTimeout(`https://gutendex.com/books/?languages=en&search=${q}`, 25000, 'json');
+  const json = await fetchWithTimeout(`https://gutendex.com/books/?languages=${lang}&search=${q}`, 25000, 'json');
   return json.results.slice(0, 20).map((b) => ({ id: b.id, title: b.title, author: b.authors.map((a) => a.name).join('; '), url: textUrl(b.id) }));
 }

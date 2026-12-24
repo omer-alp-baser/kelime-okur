@@ -5,8 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import { levelFor, lookup, lookupPhrase, phrasesAt, translateOnline } from './dict';
 import { lookupJa } from './ja';
+import { eu, levelForEu } from './eu';
+import { clean } from './eu/core';
+import { EU, sameWord, speechOf } from './lang';
 import NightFilter from './NightFilter';
 import { Button } from './ui';
+
+// Tanımlık: kelimenin cinsiyeti
+const GENDERS = {
+  de: { m: 'der', f: 'die', n: 'das' },
+  fr: { m: '(eril)', f: '(dişil)', mf: '(eril/dişil)' },
+  es: { m: 'el', f: 'la', mf: 'el/la' },
+};
 
 export default function WordSheet({ t, selection, saved, known, prefs, note, onToggleSave, onToggleKnown, onNote, onRemoveNote, onClose }) {
   const insets = useSafeAreaInsets();
@@ -19,26 +29,35 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
   const japanese = selection.lang === 'ja';
   const ja = japanese ? lookupJa(word, phrase ? undefined : selection.base) : null;
   // phrase: kullanıcı birden çok kelime seçti
-  const exact = !japanese && phrase ? lookupPhrase(word) : null;
-  const entries = japanese ? ja.entries : phrase ? (exact ? [exact] : []) : lookup(word);
-  const found = japanese || phrase ? [] : phrasesAt(sentence, offset);
-  const key = entries[0]?.word ?? (japanese ? word : word.toLowerCase());
-  const level = japanese ? entries[0]?.level : phrase ? null : levelFor(word);
-  const isSaved = saved.some((s) => s.word === key);
-  const isKnown = known.some((s) => s.word === key);
+  const lang = selection.lang || 'en';
+  const european = EU.includes(lang);
+  const english = lang === 'en';
+  const lower = european ? clean(word) : word.toLowerCase();
+  // Çok kelimeli seçim sözlükte tek madde olarak aranır
+  const exact = english && phrase ? lookupPhrase(word) : null;
+  const entries = japanese ? ja.entries
+    : european ? (phrase ? [eu(lang).entry(lower)].filter(Boolean) : eu(lang).lookup(word))
+      : phrase ? (exact ? [exact] : []) : lookup(word);
+  const found = japanese || phrase ? [] : european ? eu(lang).phrases(sentence, offset) : phrasesAt(sentence, offset);
+  const key = entries[0]?.word ?? (japanese ? word : lower);
+  const level = japanese ? entries[0]?.level : phrase ? null : european ? levelForEu(lang, word) : levelFor(word);
+  const tag = english ? {} : { lang };
+  const isSaved = saved.some((s) => sameWord(s, { word: key, ...tag }));
+  const isKnown = known.some((s) => sameWord(s, { word: key, ...tag }));
   const meaningOf = (e) => (japanese
     ? e?.tr || e?.meanings[0]?.text || ''
-    : e?.tr.slice(0, 3).join(', ') || e?.en[0]?.[1] || '');
+    : european ? e?.tr || e?.english[0]?.def || ''
+      : e?.tr.slice(0, 3).join(', ') || e?.en[0]?.[1] || '');
   const makeEntry = (e, w) => ({
-    word: w, form: japanese ? word : word.toLowerCase(), meaning: meaningOf(e) || online.word || '', sentence,
-    ...(japanese && { lang: 'ja', reading: e?.reading || '' }),
+    word: w, form: japanese ? word : lower, meaning: meaningOf(e) || online.word || '', sentence, ...tag,
+    ...(japanese && { reading: e?.reading || '' }),
   });
-  const speech = japanese ? 'ja-JP' : 'en-US';
+  const speech = speechOf(lang);
 
   const translate = async (field, text) => {
     setOnline((o) => ({ ...o, [field]: 'Çevriliyor…' }));
     let result;
-    try { result = await translateOnline(text, japanese ? 'ja' : 'en'); }
+    try { result = await translateOnline(text, lang); }
     catch { result = 'Çeviri alınamadı. İnternet bağlantını kontrol et.'; }
     setOnline((o) => ({ ...o, [field]: result }));
   };
@@ -61,8 +80,8 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
             <View key={p.word} style={{ borderWidth: 1, borderColor: t.accent, borderRadius: 10, padding: 10, gap: 6 }}>
               <Text style={{ color: t.sub }}>Kalıp: <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{p.word}</Text></Text>
               <Text style={{ color: t.accent, fontSize: 17 }}>{meaningOf(p)}</Text>
-              <Button t={t} small ghost label={saved.some((s) => s.word === p.word) ? '★ Kalıp kayıtlı' : '☆ Kalıbı kaydet'}
-                onPress={() => onToggleSave({ word: p.word, meaning: meaningOf(p), sentence })} />
+              <Button t={t} small ghost label={saved.some((s) => sameWord(s, { word: p.word, ...tag })) ? '★ Kalıp kayıtlı' : '☆ Kalıbı kaydet'}
+                onPress={() => onToggleSave({ word: p.word, meaning: meaningOf(p), sentence, ...tag })} />
             </View>
           ))}
           {entries.length === 0 && <Text style={{ color: t.sub, fontSize: 16 }}>Çevrimdışı sözlükte bulunamadı. Aşağıdan internette çevirebilirsin.</Text>}
@@ -87,6 +106,15 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
                 </View>
               ))}
             </>
+          ) : european ? (
+            entries.map((e) => (
+              <View key={e.word} style={{ gap: 6 }}>
+                <Text style={{ color: t.sub, fontStyle: 'italic' }}>{e.word !== lower ? 'kök biçim: ' : ''}{GENDERS[lang]?.[e.gender] ? `${GENDERS[lang][e.gender]} ` : ''}{lang === 'de' && e.gender ? e.word[0].toUpperCase() + e.word.slice(1) : e.word}</Text>
+                {!!e.tr && <Text style={{ color: t.accent, fontSize: 19, fontWeight: '600' }}>{e.tr}</Text>}
+                {e.meanings.filter((m) => m.def).map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} · {m.tr}: </Text>{m.def}</Text>)}
+                {e.english.map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} (İngilizce) · </Text>{m.def}</Text>)}
+              </View>
+            ))
           ) : (
             <>
           {entries.map((e) => (

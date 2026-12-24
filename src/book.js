@@ -48,7 +48,9 @@ export function searchBook(paragraphs, query, limit = 100) {
   return out;
 }
 
-const LATIN = /^(chapter|part|book|letter|stave)\b[\s.:—-]*(?:the\s+(?=[a-z]))?([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|last)\b/i;
+const LATIN = /^(chapter|part|book|letter|stave|kapitel|teil|chapitre|partie|livre|cap[ií]tulo|parte|libro)\b[\s.:—-]*(?:the\s+(?=[a-z]))?([ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|last|premier|première|deuxième|primero|primera|segundo|segunda)\b/i;
+// Almancada sıra sayısı önce gelir: "Erstes Kapitel", "2. Kapitel"
+const GERMAN = /^(erste[rs]?|zweite[rs]?|dritte[rs]?|vierte[rs]?|fünfte[rs]?|sechste[rs]?|siebente[rs]?|siebte[rs]?|achte[rs]?|neunte[rs]?|zehnte[rs]?|\d+\.|[ivxlc]+\.)\s+(kapitel|teil|buch)\b/i;
 const JAPANESE = /^第([一二三四五六七八九十百0-9０-９]+)([章話節部回])/;
 const NUMERAL = /^[一二三四五六七八九十]{1,3}$/;
 
@@ -56,6 +58,8 @@ function heading(text) {
   if (text.length >= 90) return null;
   let m = text.match(LATIN);
   if (m) return { kind: m[1].toLowerCase(), no: m[2].toLowerCase() };
+  m = text.match(GERMAN);
+  if (m) return { kind: m[2].toLowerCase(), no: m[1].toLowerCase().replace(/\.$/, '') };
   m = text.match(JAPANESE);
   if (m) return { kind: m[2], no: m[1] };
   return NUMERAL.test(text) ? { kind: '数', no: text } : null;
@@ -63,7 +67,7 @@ function heading(text) {
 
 // İki başlık arasında bundan az metin varsa arada gerçek bir bölüm yoktur
 const MIN_BODY = 300;
-const FIRST = ['i', '1', 'one', 'first', '一', '１'];
+const FIRST = ['i', '1', 'one', 'first', '一', '１', 'erste', 'erster', 'erstes', 'premier', 'première', 'primero', 'primera'];
 
 // Kitabın baş tarafındaki içindekiler sayfası da "Chapter 1, Chapter 2…" satırları içerir.
 // Metinsiz art arda gelen başlıklar gruplanır; grupta aynı tür başlık tekrar ediyorsa

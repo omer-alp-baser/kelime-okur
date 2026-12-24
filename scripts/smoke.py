@@ -87,6 +87,22 @@ wait('Biliyorum'); shot('7-japonca-sozluk'); wait('Kanji'); back()
 tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
 back(); wait('Ara' if find('Ara') else 'Kitaplar')
 
+# Almanca, Fransızca, İspanyolca örnekleri: bir kelimeye dokun, sözlük açılsın
+def show(text):
+    for _ in range(8):
+        if find(text): return
+        swipe_up()
+for name, starts in [('Almanca örnek', 'Anna steht'), ('Fransızca örnek', 'Claire se'), ('İspanyolca örnek', 'Lucía se')]:
+    show(name); tap(name); wait('1 / ')
+    box = next(n.get('bounds') for n in nodes() if starts in n.get('text', ''))
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))
+    for fx, fy in [(0.5, 0.5), (0.3, 0.3), (0.7, 0.3), (0.15, 0.8), (0.6, 0.6)]:
+        adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fx)), str(int(y1 + (y2 - y1) * fy))); time.sleep(5)
+        if find('Biliyorum'): break
+    wait('Biliyorum'); shot('9-' + starts.split()[0]); back()
+    tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye:'); back()
+    back(); wait('Ara' if find('Ara') else 'Kitaplar')
+
 if '--online' in sys.argv:
     def reveal(text):
         for _ in range(8):
