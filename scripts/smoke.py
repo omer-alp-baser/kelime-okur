@@ -74,7 +74,7 @@ def reveal_down(text):
         swipe_up()
 reveal_down('Japonca örnek'); tap('Japonca örnek'); wait('1 / ')
 # Paragraf içinde birkaç noktaya dokun (nokta ve virgüle denk gelebilir)
-box = next(n.get('bounds') for n in nodes() if '図書館' in n.get('text', ''))
+box = next(n.get('bounds') for n in nodes() if '建物' in n.get('text', ''))
 x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))
 for fx, fy in [(0.5, 0.5), (0.03, 0.15), (0.3, 0.5), (0.7, 0.5), (0.3, 0.2), (0.6, 0.8), (0.15, 0.8)]:
     adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fx)), str(int(y1 + (y2 - y1) * fy))); time.sleep(5)
