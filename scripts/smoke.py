@@ -67,7 +67,7 @@ tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); 
 # Sanal cihazda ses motoru olmayabilir: ya okuma başlamalı ya da uyarı çıkmalı
 tap('Sesli oku'); time.sleep(4); shot('10-sesli')
 if find('Seslendirme yapılamadı'):
-    print(adb('logcat', '-d', '-s', 'ReactNativeJS:*')[-600:]); back()
+    tap('OK')
 else:
     wait('Yavaş'); tap('Durdur')
 tap('İçindekiler'); tap('Okumadan önce'); wait('Karta ekle', 60); shot('11-hazirlik'); tap('Karta ekle'); back()
