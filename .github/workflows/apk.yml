@@ -46,6 +46,14 @@ jobs:
           api-level: 34
           arch: x86_64
           script: python3 scripts/smoke.py kelime-okur.apk
-      - run: gh release create "v$VERSION" kelime-okur.apk --title "Kelime Okur v$VERSION" --notes "Telefona indirip kurun."
+      # Yayın notu SURUM_NOTU.md dosyasından gelir. Boşsa ya da önceki yayınla aynıysa (güncellenmemişse) kısa bir yazı konur.
+      - name: Yayınla
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.body // ""' | tr -d '\r' || true)
+          note=$(tr -d '\r' < SURUM_NOTU.md)
+          if [ -z "$note" ] || [ "$note" = "$previous" ]; then note="Telefona indirip kurun."; fi
+          printf '%s\n' "$note" > /tmp/not.md
+          gh release create "v$VERSION" kelime-okur.apk --title "Kelime Okur v$VERSION" --notes-file /tmp/not.md
