@@ -18,6 +18,12 @@ def find(text):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
             return (x1 + x2) // 2, (y1 + y2) // 2
 
+def clear(text):
+    # Alt menünün arkasında kalan kart dokunulamaz; biraz daha kaydırılmalı
+    at = find(text)
+    h = int(re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1][1])
+    return at and at[1] < h * 0.75
+
 def shot(name):
     os.makedirs('shots', exist_ok=True)
     with open(f'shots/{name}.png', 'wb') as f: subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=f)
@@ -86,7 +92,7 @@ reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün'); bac
 # Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
 def reveal_down(text):
     for _ in range(6):
-        if find(text): return
+        if clear(text): return
         swipe_up()
 reveal_down('Japonca örnek'); tap('Japonca örnek'); wait('1 / ')
 # Paragraf içinde birkaç noktaya dokun (nokta ve virgüle denk gelebilir)
@@ -106,7 +112,7 @@ back(); wait('Kitaplar')
 # Almanca, Fransızca, İspanyolca örnekleri: bir kelimeye dokun, sözlük açılsın
 def show(text):
     for _ in range(8):
-        if find(text): return
+        if clear(text): return
         swipe_up()
 for name, starts in [('Almanca örnek', 'Anna steht'), ('Fransızca örnek', 'Claire se'), ('İspanyolca örnek', 'Lucía se')]:
     show(name); tap(name); wait('1 / ')
