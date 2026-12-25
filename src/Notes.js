@@ -3,7 +3,7 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { shareImage, shareNotes, shareText } from './export';
 import { highlightColor } from './theme';
-import { Button, Card, Sheet } from './ui';
+import { Button, Card, Empty, Sheet } from './ui';
 
 export default function Notes({ t, prefs, notes, onRemove }) {
   const [quote, setQuote] = useState(null);
@@ -12,22 +12,22 @@ export default function Notes({ t, prefs, notes, onRemove }) {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
-      {notes.length === 0 && <Text style={{ color: t.sub, fontSize: 16 }}>Henüz not yok. Okurken bir kelimeye dokun, açılan kartın altından cümlenin altını çiz.</Text>}
+      {notes.length === 0 && <Empty t={t} icon="edit" title="Henüz not yok">Okurken bir kelimeye dokun, açılan kartın altından cümlenin altını çiz.</Empty>}
       {notes.length > 0 && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button t={t} small flex={1} label="Tümü: metin dosyası" onPress={() => attempt(() => shareNotes(notes, 'txt'))} />
-          <Button t={t} small flex={1} label="Tümü: PDF" onPress={() => attempt(() => shareNotes(notes, 'pdf'))} />
+          <Button t={t} small flex={1} icon="file-text" label="Metin dosyası" onPress={() => attempt(() => shareNotes(notes, 'txt'))} />
+          <Button t={t} small flex={1} icon="file" label="PDF" onPress={() => attempt(() => shareNotes(notes, 'pdf'))} />
         </View>
       )}
       {notes.map((n) => (
         <Card t={t} key={n.id} style={{ gap: 6 }}>
           <Text style={{ color: t.sub, fontSize: 13 }}>{n.bookTitle}</Text>
           <Text style={{ color: t.text, fontSize: 16, backgroundColor: highlightColor(t, n.color) }}>“{n.sentence}”</Text>
-          {!!n.note && <Text style={{ color: t.text }}>📝 {n.note}</Text>}
+          {!!n.note && <Text style={{ color: t.text }}>Not: {n.note}</Text>}
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Button t={t} small ghost flex={1} label="Görsel kart" onPress={() => setQuote(n)} />
-            <Button t={t} small ghost flex={1} label="Metin" onPress={() => attempt(() => shareText(`“${n.sentence}”\n— ${n.bookTitle}${n.note ? `\n\n${n.note}` : ''}`))} />
-            <Button t={t} small ghost flex={1} label="Sil" onPress={() => onRemove(n.id)} />
+            <Button t={t} small ghost flex={1} icon="image" label="Kart" onPress={() => setQuote(n)} />
+            <Button t={t} small ghost flex={1} icon="share-2" label="Metin" onPress={() => attempt(() => shareText(`“${n.sentence}”\n— ${n.bookTitle}${n.note ? `\n\n${n.note}` : ''}`))} />
+            <Button t={t} small ghost flex={1} icon="trash-2" label="Sil" onPress={() => onRemove(n.id)} />
           </View>
         </Card>
       ))}
@@ -39,7 +39,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
             {!!quote.note && <Text style={{ color: '#4B3B28', fontStyle: 'italic' }}>{quote.note}</Text>}
             <Text style={{ color: '#0F6E56', fontWeight: '700', textAlign: 'right' }}>Kelime Okur</Text>
           </View>
-          <Button t={t} label="Görseli paylaş" onPress={() => attempt(async () => shareImage(await captureRef(card, { format: 'png', quality: 1 })))} />
+          <Button t={t} icon="share-2" label="Görseli paylaş" onPress={() => attempt(async () => shareImage(await captureRef(card, { format: 'png', quality: 1 })))} />
         </Sheet>
       )}
     </ScrollView>

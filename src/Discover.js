@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { Alert, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { searchBooks } from './gutenberg';
+import { EU, LANGS } from './lang';
+import { Button, Card, Choice, IconButton, Loading, SERIF, Title } from './ui';
+
+// Ücretsiz kitap arama ekranı
+export default function Discover({ t, onBack, onDownload }) {
+  const [query, setQuery] = useState('');
+  const [language, setLanguage] = useState('en');
+  const [results, setResults] = useState(null);
+  const [searching, setSearching] = useState(false);
+
+  const search = async () => {
+    if (!query.trim() || searching) return;
+    setSearching(true);
+    setResults(null);
+    try {
+      setResults(await searchBooks(query, language));
+    } catch {
+      Alert.alert('Arama yapılamadı', 'Kitap sunucusu yanıt vermedi. İnternetini kontrol edip tekrar dene.');
+    }
+    setSearching(false);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
+        <IconButton t={t} icon="arrow-left" name="Geri" onPress={onBack} />
+        <Title t={t}>Ücretsiz kitap bul</Title>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <Text style={{ color: t.sub }}>Project Gutenberg'de telifi dolmuş klasikler (internet gerekir).</Text>
+        <Choice t={t} label="Dil" icon="globe" value={language} options={['en', ...EU].map((v) => [v, LANGS[v].name])} onChange={(v) => { setLanguage(v); setResults(null); }} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" placeholder="Örn. Sherlock Holmes" placeholderTextColor={t.sub}
+            style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 24, paddingHorizontal: 16, color: t.text, backgroundColor: t.card }} />
+          <Button t={t} icon="search" label="Ara" onPress={search} loading={searching} />
+        </View>
+        {searching && <Loading t={t} label="Aranıyor… (en fazla 40 saniye)" />}
+        {results?.length === 0 && <Text style={{ color: t.sub }}>Sonuç yok.</Text>}
+        {results?.map((r) => (
+          <Card t={t} key={r.id} style={{ gap: 6 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontFamily: SERIF, fontWeight: '600' }}>{r.title}</Text>
+            {!!r.author && <Text style={{ color: t.sub }}>{r.author}</Text>}
+            <Button t={t} small ghost icon="download" label="İndir ve ekle" onPress={() => onDownload(r)} />
+          </Card>
+        ))}
+        <Button t={t} small ghost icon="external-link" label="gutenberg.org sitesini aç" onPress={() => Linking.openURL('https://www.gutenberg.org')} />
+        <Text style={{ color: t.sub }}>Japonca: Aozora Bunko'dan "テキストファイル" (ZIP) indirip "Kitap Ekle" ile ekle.</Text>
+        <Button t={t} small ghost icon="external-link" label="Aozora Bunko (日本語)" onPress={() => Linking.openURL('https://www.aozora.gr.jp/')} />
+      </ScrollView>
+    </View>
+  );
+}

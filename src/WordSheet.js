@@ -9,7 +9,7 @@ import { eu, levelForEu } from './eu';
 import { clean } from './eu/core';
 import { EU, sameWord, speechOf } from './lang';
 import NightFilter from './NightFilter';
-import { Button } from './ui';
+import { Button, IconButton, Loading, SERIF } from './ui';
 
 // Tanımlık: kelimenin cinsiyeti
 const GENDERS = {
@@ -55,11 +55,11 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
   const speech = speechOf(lang);
 
   const translate = async (field, text) => {
-    setOnline((o) => ({ ...o, [field]: 'Çevriliyor…' }));
+    setOnline((o) => ({ ...o, [field]: '', [`${field}Loading`]: true }));
     let result;
     try { result = await translateOnline(text, lang); }
     catch { result = 'Çeviri alınamadı. İnternet bağlantını kontrol et.'; }
-    setOnline((o) => ({ ...o, [field]: result }));
+    setOnline((o) => ({ ...o, [field]: result, [`${field}Loading`]: false }));
   };
 
   return (
@@ -67,20 +67,20 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }} onPress={onClose} accessibilityLabel="Kapat" />
       <View style={{ maxHeight: '70%', backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: insets.bottom + 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 18, paddingBottom: 8 }}>
-          <Text style={{ flex: 1, fontSize: 24, fontWeight: '700', color: t.text }}>{word}</Text>
+          <Text style={{ flex: 1, fontSize: 26, fontWeight: '700', fontFamily: SERIF, color: t.text }}>{word}</Text>
           {!!level && <Text style={{ color: t.onAccent, backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, fontWeight: '700' }}>{level}</Text>}
-          <Button t={t} small ghost label="🔊" onPress={() => { Speech.stop(); Speech.speak(japanese ? entries[0]?.reading || word : word, { language: speech }); }} />
+          <IconButton t={t} icon="volume-2" name="Dinle" onPress={() => { Speech.stop(); Speech.speak(japanese ? entries[0]?.reading || word : word, { language: speech }); }} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18, paddingBottom: 10 }}>
-          <Button t={t} small ghost={!isSaved} label={isSaved ? '★ Kayıtlı' : '☆ Kaydet'} onPress={() => onToggleSave(makeEntry(entries[0], key))} />
-          <Button t={t} small ghost={!isKnown} label={isKnown ? '✓ Biliniyor' : '✓ Biliyorum'} onPress={() => onToggleKnown(makeEntry(entries[0], key))} />
+          <Button t={t} small ghost={!isSaved} flex={1} icon="star" label={isSaved ? 'Kayıtlı' : 'Kaydet'} onPress={() => onToggleSave(makeEntry(entries[0], key))} />
+          <Button t={t} small ghost={!isKnown} flex={1} icon="check" label={isKnown ? 'Biliniyor' : 'Biliyorum'} onPress={() => onToggleKnown(makeEntry(entries[0], key))} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, gap: 14, paddingBottom: 8 }}>
           {found.map((p) => (
             <View key={p.word} style={{ borderWidth: 1, borderColor: t.accent, borderRadius: 10, padding: 10, gap: 6 }}>
               <Text style={{ color: t.sub }}>Kalıp: <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{p.word}</Text></Text>
               <Text style={{ color: t.accent, fontSize: 17 }}>{meaningOf(p)}</Text>
-              <Button t={t} small ghost label={saved.some((s) => sameWord(s, { word: p.word, ...tag })) ? '★ Kalıp kayıtlı' : '☆ Kalıbı kaydet'}
+              <Button t={t} small ghost label={saved.some((s) => sameWord(s, { word: p.word, ...tag })) ? 'Kalıp kayıtlı' : 'Kalıbı kaydet'} icon="star"
                 onPress={() => onToggleSave({ word: p.word, meaning: meaningOf(p), sentence, ...tag })} />
             </View>
           ))}
@@ -131,11 +131,12 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
           ))}
             </>
           )}
+          {(online.wordLoading || online.sentenceLoading) && <Loading t={t} label="Çevriliyor…" />}
           {!!online.word && <Text style={{ color: t.text, fontSize: 17 }}>İnternet: {online.word}</Text>}
           {!!online.sentence && <Text style={{ color: t.text, fontSize: 16 }}>Cümle: {online.sentence}</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button t={t} small ghost label="🌐 Kelimeyi çevir" onPress={() => translate('word', word)} />
-            <Button t={t} small ghost label="🌐 Cümleyi çevir" onPress={() => translate('sentence', sentence)} />
+            <Button t={t} small ghost  icon="globe" label="Kelimeyi çevir" loading={online.wordLoading} onPress={() => translate('word', word)} />
+            <Button t={t} small ghost  icon="globe" label="Cümleyi çevir" loading={online.sentenceLoading} onPress={() => translate('sentence', sentence)} />
           </View>
           <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 10, gap: 8 }}>
             <Text style={{ color: t.sub }}>Cümlenin altını çiz</Text>

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, Text, TextInput, View, useWindowDimensions, Pressable } from 'react-native';
 import { analyze } from './dict';
 import { analyzeJa, segmentJa } from './ja';
@@ -11,7 +11,7 @@ import { EU, LANGS } from './lang';
 import { capacityFor, chapters, layoutPages, pageOf, positionOf, searchBook, sentences } from './book';
 import { FONTS, highlightColor } from './theme';
 import Settings from './Settings';
-import { Button, Choice, Sheet } from './ui';
+import { Busy, Button, Choice, IconButton, Label, SERIF, Sheet } from './ui';
 
 const sentenceAt = (text, offset) => {
   let pos = 0;
@@ -57,7 +57,7 @@ const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, kno
   );
 });
 
-export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord }) {
+export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress }) {
   const { width, height } = useWindowDimensions();
   const paged = prefs.mode === 'page';
   const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book]);
@@ -83,6 +83,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const marks = useMemo(() => notes.filter((n) => n.bookId === book.id), [notes, book.id]);
   const current = Math.min(page, pages.length - 1);
   const marked = bookmarks.filter((p) => pageOf(pages, p) === current);
+  const progress = pages.length > 1 ? current / (pages.length - 1) : 1;
+  useEffect(() => { onProgress?.(progress); }, [progress]);
 
   // Görünen sayfa değiştiğinde konumu kaydet. FlatList bu işlevin sabit kalmasını ister.
   const live = useRef({});
@@ -129,7 +131,14 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       start={start?.text === piece.text ? start.at : null} onWord={tap} onLong={setStart} />
   ));
 
-  const stats = panel === 'stats' ? (japanese ? analyzeJa(book.paragraphs) : EU.includes(lang) ? analyzeBookEu(lang, book.paragraphs) : analyze(book.paragraphs)) : null;
+  // Analiz uzun sürebilir: önce yükleniyor penceresi çizilir, sonra hesaplanır
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    if (panel !== 'stats') { setStats(null); return undefined; }
+    const timer = setTimeout(() => setStats(japanese ? analyzeJa(book.paragraphs) : EU.includes(lang) ? analyzeBookEu(lang, book.paragraphs) : analyze(book.paragraphs)), 120);
+    return () => clearTimeout(timer);
+  }, [panel, lang]);
+  const contents = useMemo(() => chapters(book.paragraphs), [book]);
   const results = panel === 'search' ? searchBook(book.paragraphs, query) : [];
   const row = (key, text, onPress, extra) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -137,17 +146,17 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       {extra}
     </View>
   );
-  const heading = (text) => <Text style={{ color: t.sub, fontWeight: '700' }}>{text}</Text>;
+  const heading = (icon, text) => <Label t={t} icon={icon}>{text}</Label>;
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderBottomWidth: 1, borderColor: t.line }}>
-        <Button t={t} small ghost label="‹" onPress={onBack} />
-        <Text numberOfLines={1} style={{ flex: 1, color: t.sub }}>{book.title}</Text>
-        <Button t={t} small ghost={!marked.length} label="🔖" onPress={() => onBookmarks(marked.length ? bookmarks.filter((p) => !marked.includes(p)) : [...bookmarks, positionOf(pages[current][0].i, pages[current][0].from)])} />
-        <Button t={t} small ghost label="🔍" onPress={() => setPanel('search')} />
-        <Button t={t} small ghost label="☰" onPress={() => setPanel('go')} />
-        <Button t={t} small ghost label="Aa" onPress={() => setPanel('settings')} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.line }}>
+        <IconButton t={t} size={38} icon="arrow-left" name="Geri" onPress={onBack} />
+        <Text numberOfLines={1} style={{ flex: 1, color: t.text, fontFamily: SERIF, fontSize: 15 }}>{book.title}</Text>
+        <IconButton t={t} size={38} icon="bookmark" name="Yer imi" active={!!marked.length} onPress={() => onBookmarks(marked.length ? bookmarks.filter((p) => !marked.includes(p)) : [...bookmarks, positionOf(pages[current][0].i, pages[current][0].from)])} />
+        <IconButton t={t} size={38} icon="search" name="Kitapta ara" onPress={() => setPanel('search')} />
+        <IconButton t={t} size={38} icon="list" name="İçindekiler" onPress={() => setPanel('go')} />
+        <IconButton t={t} size={38} text="Aa" name="Görünüm" onPress={() => setPanel('settings')} />
       </View>
       {start && <Text style={{ color: t.accent, paddingHorizontal: 12, paddingTop: 8 }}>“{start.word}” seçildi. Kalıbın son kelimesine dokun.</Text>}
       <FlatList
@@ -173,10 +182,15 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           ? <ScrollView style={{ width }} contentContainerStyle={{ padding: prefs.margin }}>{content(item)}</ScrollView>
           : <View style={{ paddingHorizontal: prefs.margin, paddingTop: 6 }}>{content(item)}</View>)}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 8, borderTopWidth: 1, borderColor: t.line }}>
-        <Button t={t} small ghost label="‹ Önceki" disabled={current === 0} onPress={() => go(current - 1)} />
-        <Text style={{ color: t.sub }}>{current + 1} / {pages.length}</Text>
-        <Button t={t} small ghost label="Sonraki ›" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}>
+        <IconButton t={t} icon="chevron-left" name="Önceki" disabled={current === 0} onPress={() => go(current - 1)} />
+        <View style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+          <View style={{ alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: t.line }}>
+            <View style={{ height: 4, borderRadius: 2, width: `${progress * 100}%`, backgroundColor: t.accent }} />
+          </View>
+          <Text style={{ color: t.sub, fontSize: 13 }}>{current + 1} / {pages.length}</Text>
+        </View>
+        <IconButton t={t} icon="chevron-right" name="Sonraki" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
       </View>
 
       {panel === 'settings' && <Settings t={t} prefs={prefs} onChange={onPrefs} onClose={() => setPanel(null)} />}
@@ -190,19 +204,20 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       )}
       {panel === 'go' && (
         <Sheet t={t} prefs={prefs} title="Git" onClose={() => setPanel(null)}>
-          <Button t={t} small ghost label="📊 Kitabın zorluk analizi" onPress={() => setPanel('stats')} />
-          <Choice t={t} label="Kitabın dili" value={lang} options={Object.entries(LANGS).map(([v, x]) => [v, x.name])}
+          <Button t={t} small ghost icon="bar-chart-2" label="Kitabın zorluk analizi" onPress={() => setPanel('stats')} />
+          <Choice t={t} label="Kitabın dili" icon="globe" value={lang} options={Object.entries(LANGS).map(([v, x]) => [v, x.name])}
             onChange={(v) => onPrefs({ langs: { ...prefs.langs, [book.id]: v } })} />
-          {heading(`Yer imleri (${bookmarks.length})`)}
-          {[...bookmarks].sort((a, b) => a - b).map((p) => row(`b${p}`, `🔖 ${(book.paragraphs[Math.floor(p)] || '').slice(Math.round((p % 1) * 10000)).slice(0, 80)}…`, () => jump(p),
-            <Button t={t} small ghost label="Sil" onPress={() => onBookmarks(bookmarks.filter((x) => x !== p))} />))}
-          {heading(`Altı çizililer (${marks.length})`)}
-          {marks.map((m) => row(m.id, `“${m.sentence.slice(0, 90)}”${m.note ? `\n📝 ${m.note}` : ''}`, () => jump(positionOf(m.p, (book.paragraphs[m.p] || '').indexOf(m.sentence))),
-            <Button t={t} small ghost label="Sil" onPress={() => onRemoveNote(m.id)} />))}
-          {chapters(book.paragraphs).length > 0 && heading('Bölümler')}
-          {chapters(book.paragraphs).map((c) => row(`c${c.i}`, c.text, () => jump(c.i)))}
+          {heading('bookmark', `Yer imleri (${bookmarks.length})`)}
+          {[...bookmarks].sort((a, b) => a - b).map((p) => row(`b${p}`, `${(book.paragraphs[Math.floor(p)] || '').slice(Math.round((p % 1) * 10000)).slice(0, 80)}…`, () => jump(p),
+            <IconButton t={t} size={36} icon="trash-2" name="Sil" onPress={() => onBookmarks(bookmarks.filter((x) => x !== p))} />))}
+          {heading('edit-3', `Altı çizililer (${marks.length})`)}
+          {marks.map((m) => row(m.id, `“${m.sentence.slice(0, 90)}”${m.note ? `\nNot: ${m.note}` : ''}`, () => jump(positionOf(m.p, (book.paragraphs[m.p] || '').indexOf(m.sentence))),
+            <IconButton t={t} size={36} icon="trash-2" name="Sil" onPress={() => onRemoveNote(m.id)} />))}
+          {contents.length > 0 && heading('list', 'Bölümler')}
+          {contents.map((c) => row(`c${c.i}`, c.text, () => jump(c.i)))}
         </Sheet>
       )}
+      {panel === 'stats' && !stats && <Busy t={t} label="Seviye belirleniyor…" hint="Uzun kitaplarda birkaç saniye sürebilir." />}
       {stats && (
         <Sheet t={t} prefs={prefs} title={`Tahmini seviye: ${stats.level}`} onClose={() => setPanel(null)}>
           <Text style={{ color: t.sub }}>{stats.unique} farklı kelime{stats.sampled ? ' (kitabın baş kısmından)' : ''}. Yalnızca kelimelere bakan yaklaşık bir ölçümdür.{EU.includes(lang) ? ' Seviyeler kelimenin günlük dildeki sıklığından tahmin edilir.' : ''}</Text>

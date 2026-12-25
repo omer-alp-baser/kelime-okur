@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, View } from 'react-native';
+import { Alert, BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
@@ -16,7 +16,9 @@ import { sameWord } from './src/lang';
 import { cleanAozora, decodeJapanese, tidy } from './src/ja/text';
 import JSZip from 'jszip';
 import { THEMES, defaultPrefs, withDefaults } from './src/theme';
-import { Button } from './src/ui';
+import { Busy, Icon } from './src/ui';
+import About from './src/About';
+import Discover from './src/Discover';
 import Library from './src/Library';
 import Reader from './src/Reader';
 import Words from './src/Words';
@@ -42,6 +44,7 @@ export default function App() {
   const [busy, setBusy] = useState('');
   const [pdfJob, setPdfJob] = useState(null);
   const [settings, setSettings] = useState(false);
+  const [discover, setDiscover] = useState(false);
   const t = THEMES[prefs.theme] || THEMES.light;
   const dueCount = saved.filter((c) => isDue(c)).length;
   const changePrefs = (change) => setPrefs((p) => ({ ...p, ...change }));
@@ -62,11 +65,12 @@ export default function App() {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (book) { setBook(null); return true; }
+      if (discover) { setDiscover(false); return true; }
       if (tab !== 'library') { setTab('library'); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [book, tab]);
+  }, [book, tab, discover]);
 
   const addBook = async (title, raw) => {
     const paragraphs = raw.map(tidy).filter(Boolean);
@@ -76,8 +80,12 @@ export default function App() {
     setBooks((b) => [{ id, title, status: 'todo' }, ...b]);
   };
 
-  const run = async (label, job, failed = 'Kitap eklenemedi') => {
+  // Yükleniyor penceresi ekrana çizilsin diye ağır işten önce kısa süre beklenir
+  const show = async (label) => {
     setBusy(label);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  };
+  const run = async (job, failed = 'Kitap eklenemedi') => {
     try { await job(); }
     catch (e) { Alert.alert(failed, e.message); }
     setBusy('');
@@ -96,9 +104,10 @@ export default function App() {
   // TXT: UTF-8 ya da Japonca Shift_JIS / EUC-JP
   const textBook = (bytes, utf8) => parseText(cleanAozora((decodeJapanese(bytes) ?? utf8).replace(/\r\n?/g, '\n')));
 
-  const importBook = () => run('Kitap ekleniyor…', async () => {
+  const importBook = () => run(async () => {
     const asset = await pick();
     if (!asset) return;
+    await show('Kitap yükleniyor…');
     const type = asset.name.match(/\.(epub|txt|zip|pdf|mobi|azw3|azw|prc)$/i)?.[1].toLowerCase();
     const name = asset.name.replace(/\.[^.]+$/, '');
     if (type === 'txt') return addBook(name, textBook(new Uint8Array(await store.readBytes(asset)), await store.readText(asset)));
@@ -122,21 +131,26 @@ export default function App() {
     throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT, ZIP');
   });
 
-  const download = (r) => run('İndiriliyor…', async () => {
+  const download = (r) => run(async () => {
+    await show('Kitap indiriliyor…');
     await addBook(r.title, parseText(await fetchWithTimeout(r.url, 60000)));
     Alert.alert('Eklendi', r.title);
   });
 
-  const backup = () => run('Yedek hazırlanıyor…', async () => {
+  const backup = () => run(async () => {
+    setSettings(false);
+    await show('Yedek hazırlanıyor…');
     const full = [];
     for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
     const data = { app: 'kelime-okur', version: 1, books: full, words: saved, known, notes, bookmarks, pos: prefs.pos };
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
   }, 'Yedek alınamadı');
 
-  const restore = () => run('Geri yükleniyor…', async () => {
+  const restore = () => run(async () => {
+    setSettings(false);
     const asset = await pick();
     if (!asset) return;
+    await show('Yedek geri yükleniyor…');
     let data;
     try { data = JSON.parse(await store.readText(asset)); }
     catch { throw new Error('Dosya okunamadı'); }
@@ -152,6 +166,7 @@ export default function App() {
 
   const open = async (b) => {
     try {
+      await show('Kitap açılıyor…');
       const full = [sample, sampleJa, ...euSamples].find((s) => s.id === b.id) || { ...b, paragraphs: await store.loadBook(b.id) };
       // Eski sürümde kaydedilen sayfa numarasını paragraf konumuna çevir
       if (prefs.pos[b.id] === undefined && prefs.pages[b.id]) {
@@ -161,6 +176,7 @@ export default function App() {
       if (!b.id.startsWith('sample') && (b.status || 'todo') === 'todo') updateBook(b.id, { status: 'reading' });
       setBook(full);
     } catch { Alert.alert('Kitap açılamadı'); }
+    setBusy('');
   };
 
   const remove = (b) => Alert.alert('Kitap silinsin mi?', b.title, [
@@ -194,7 +210,7 @@ export default function App() {
   };
   const removeNote = (id) => setNotes((list) => list.filter((n) => n.id !== id));
 
-  const tabs = [['library', 'Kitaplar'], ['review', `Tekrar (${dueCount})`], ['words', 'Kelimeler'], ['notes', 'Notlar']];
+  const tabs = [['library', 'Kitaplar', 'book'], ['review', 'Tekrar', 'rotate-ccw'], ['words', 'Kelimeler', 'message-square'], ['notes', 'Notlar', 'edit']];
 
   return (
     <SafeAreaProvider>
@@ -204,26 +220,46 @@ export default function App() {
           <Reader t={t} prefs={prefs} onPrefs={changePrefs} book={book} saved={saved} known={known} notes={notes} onRemoveNote={removeNote}
             bookmarks={bookmarks[book.id] || []} onBookmarks={(list) => setBookmarks((m) => ({ ...m, [book.id]: list }))}
             position={prefs.pos[book.id] || 0} onPosition={(p) => setPrefs((x) => ({ ...x, pos: { ...x.pos, [book.id]: p } }))}
+            onProgress={(progress) => updateBook(book.id, { progress })}
             onWord={setSelection} onBack={() => setBook(null)} />
+        ) : discover ? (
+          <Discover t={t} onBack={() => setDiscover(false)} onDownload={download} />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', gap: 5, padding: 10 }}>
-              {tabs.map(([v, name]) => <Button key={v} t={t} tab ghost={tab !== v} label={name} onPress={() => setTab(v)} />)}
-              <Button t={t} tab ghost label="Aa" onPress={() => setSettings(true)} />
+            <View style={{ flex: 1 }}>
+              {tab === 'library' ? (
+                <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
+                  onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook} />
+              ) : tab === 'review' ? (
+                <Review t={t} saved={saved} onReview={answer} />
+              ) : tab === 'words' ? (
+                <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
+              ) : (
+                <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
+              )}
             </View>
-            {tab === 'library' ? (
-              <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} busy={busy} onOpen={open} onImport={importBook} onDownload={download}
-                onDelete={remove} onUpdate={updateBook} onBackup={backup} onRestore={restore} />
-            ) : tab === 'review' ? (
-              <Review t={t} saved={saved} onReview={answer} />
-            ) : tab === 'words' ? (
-              <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
-            ) : (
-              <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
-            )}
-            {settings && <Settings t={t} prefs={prefs} onChange={changePrefs} onClose={() => setSettings(false)} />}
+            <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
+              {tabs.map(([v, name, icon]) => (
+                <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
+                  style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 9 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 4, borderRadius: 14, backgroundColor: tab === v ? t.soft : 'transparent' }}>
+                    <Icon name={icon} size={21} color={tab === v ? t.accent : t.sub} />
+                    {v === 'review' && dueCount > 0 && (
+                      <Text style={{ position: 'absolute', top: -2, right: 0, minWidth: 17, textAlign: 'center', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 4, fontSize: 11, fontWeight: '700', color: t.onAccent, backgroundColor: t.accent }}>{dueCount}</Text>
+                    )}
+                  </View>
+                  <Text style={{ fontSize: 12, color: tab === v ? t.accent : t.sub, fontWeight: tab === v ? '700' : '500' }}>{name}</Text>
+                </Pressable>
+              ))}
+            </View>
           </>
         )}
+        {settings && !book && (
+          <Settings t={t} prefs={prefs} onChange={changePrefs} onClose={() => setSettings(false)}>
+            <About t={t} onBackup={backup} onRestore={restore} />
+          </Settings>
+        )}
+        {!!busy && <Busy t={t} label={busy} />}
         {pdfJob && <PdfExtractor job={pdfJob} onDone={pdfJob.onDone} onError={pdfJob.onError} />}
         <WordSheet t={t} prefs={prefs} selection={selection} saved={saved} known={known} note={note}
           onToggleSave={toggleSave} onToggleKnown={toggleKnown} onNote={saveNote} onRemoveNote={removeNote} onClose={() => setSelection(null)} />

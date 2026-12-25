@@ -2,11 +2,11 @@
   "expo": {
     "name": "Kelime Okur",
     "slug": "kelime-okur",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "android": {
       "package": "com.kelimeokur.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"

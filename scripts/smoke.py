@@ -58,14 +58,14 @@ for _ in range(60):
     if adb('shell', 'pidof', P).strip(): break
     time.sleep(1)
 time.sleep(8)
-wait('Yapımcı', 90); shot('1-kitaplar')
-tap('Tekrar ('); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
+wait('Kitap Ekle', 90); shot('1-kitaplar')
+tap('Tekrar'); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
 tap('fond'); wait('Biliyorum'); shot('3-sozluk')
 tap('Kaydet'); back()
 tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
-tap('☰'); wait('Yer imleri'); back()
-back(); wait('Yapımcı')
+tap('İçindekiler'); wait('Yer imleri'); back()
+back(); wait('Kitap Ekle')
 
 # Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
 def reveal_down(text):
@@ -84,8 +84,8 @@ wait('Biliyorum'); back()
 # Baştaki 私 kanjili bir kelime
 adb('shell', 'input', 'tap', str(x1 + 8), str(y1 + 12)); time.sleep(3)
 wait('Biliyorum'); shot('7-japonca-sozluk'); wait('Kanji'); back()
-tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
-back(); wait('Ara' if find('Ara') else 'Kitaplar')
+tap('İçindekiler'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
+back(); wait('Kitaplar')
 
 # Almanca, Fransızca, İspanyolca örnekleri: bir kelimeye dokun, sözlük açılsın
 def show(text):
@@ -100,10 +100,14 @@ for name, starts in [('Almanca örnek', 'Anna steht'), ('Fransızca örnek', 'Cl
         adb('shell', 'input', 'tap', str(int(x1 + (x2 - x1) * fx)), str(int(y1 + (y2 - y1) * fy))); time.sleep(5)
         if find('Biliyorum'): break
     wait('Biliyorum'); shot('9-' + starts.split()[0]); back()
-    tap('☰'); tap('zorluk analizi'); wait('Tahmini seviye:'); back()
-    back(); wait('Ara' if find('Ara') else 'Kitaplar')
+    tap('İçindekiler'); tap('zorluk analizi'); wait('Tahmini seviye:'); back()
+    back(); wait('Kitaplar')
 
 if '--online' in sys.argv:
+    for _ in range(8):
+        w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
+        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.3)), str(w // 2), str(int(h * 0.8)), '200')
+    tap('Kitap bul')
     def reveal(text):
         for _ in range(8):
             if find(text): return
