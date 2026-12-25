@@ -34,7 +34,7 @@ z.file('META-INF/container.xml', '<container><rootfiles><rootfile full-path="OEB
 z.file('OEBPS/c.opf', '<package><metadata><dc:title>Deneme</dc:title></metadata><manifest><item id="a" href="t/1.xhtml"/></manifest><spine><itemref idref="a"/></spine></package>');
 z.file('OEBPS/t/1.xhtml', '<html><head><title>x</title></head><body><h1>One</h1><p>It&#8217;s a <i>fine</i>\nday &amp; night.</p></body></html>');
 const book = await parseEpub(await z.generateAsync({ type: 'uint8array' }));
-assert.deepStrictEqual(book, { title: 'Deneme', paragraphs: ['One', 'It’s a fine day & night.'] });
+assert.deepStrictEqual(book, { title: 'Deneme', paragraphs: ['One', 'It’s a fine day & night.'], cover: null });
 assert.deepStrictEqual(parseText('junk\n*** START OF THE BOOK ***\nA b\nc.\n\nD.\n\nE.\n*** END OF THE BOOK ***\nx'), ['A b c.', 'D.', 'E.']);
 console.log('ayrıştırıcı testleri geçti');
 
@@ -119,7 +119,7 @@ head.writeUInt16BE(1, 0); head.writeUInt16BE(1, 8); head.write('MOBI', 16); head
 head.writeUInt32BE(248, 84); head.writeUInt32BE(4, 88); head.write('Test', 248);
 const pdb = Buffer.alloc(78 + 16);
 pdb.write('BOOKMOBI', 60); pdb.writeUInt16BE(2, 76); pdb.writeUInt32BE(94, 78); pdb.writeUInt32BE(94 + head.length, 86);
-assert.deepStrictEqual(parseMobi(Buffer.concat([pdb, head, html])), { title: 'Test', paragraphs: ['Hello mobi world.', 'Second & last.'] });
+assert.deepStrictEqual(parseMobi(Buffer.concat([pdb, head, html])), { title: 'Test', paragraphs: ['Hello mobi world.', 'Second & last.'], cover: null });
 console.log('sayfalama, yedek, arama ve MOBI testleri geçti');
 
 for (const m of ['deinflect', 'segment']) writeFileSync(`${dir}/ja-${m}.mjs`, readFileSync(`src/ja/${m}.js`, 'utf8').replace("'./deinflect'", "'./ja-deinflect.mjs'"));
@@ -167,3 +167,31 @@ for (const s of euSamples) console.log(s.id, analyzeEu(s.paragraphs, euOf(s.id.s
 assert.deepStrictEqual(chapters(['Erstes Kapitel', body, 'Zweites Kapitel', body]).map((c) => c.i), [0, 2]);
 assert.deepStrictEqual(chapters(['Chapitre I', 'Chapitre II', body, 'Chapitre I', body, 'Chapitre II', body]).map((c) => c.i), [3, 5]);
 console.log('Almanca, Fransızca, İspanyolca testleri geçti');
+
+// Kitap adı, istatistik, oyunlar
+for (const m of ['title', 'srs']) copyFileSync(`src/${m}.js`, `${dir}/${m}.mjs`);
+for (const m of ['stats', 'practice']) writeFileSync(`${dir}/${m}.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./srs'", "'./srs.mjs'"));
+const { guessTitle, isJunk } = await import(pathToFileURL(dir + '/title.mjs'));
+const { addActivity, streak } = await import(pathToFileURL(dir + '/stats.mjs'));
+const { pickWords, cloze, choices, isRight } = await import(pathToFileURL(dir + '/practice.mjs'));
+const yellow = ['THE KING IN YELLOW', 'BY ROBERT W. CHAMBERS', 'Original publication date: 1895'];
+assert.strictEqual(guessTitle(yellow, 'The%20King%20in%20Yellow.pdf'), 'The King in Yellow');
+assert.strictEqual(guessTitle(yellow, 'The%20King%20in%20Yellow%20-%20Robert%20Chambers.pdf'), 'The King in Yellow');
+assert.strictEqual(guessTitle(['走れメロス', '太宰治', 'メロスは激怒した。'], '50724_ruby_39849.zip'), '走れメロス');
+assert.strictEqual(guessTitle(yellow, 'x.pdf', 'Real Title'), 'Real Title');
+assert.strictEqual(guessTitle(['Some text here that is the first line'], 'My Summer Notes.txt'), 'My Summer Notes');
+assert(isJunk('50724_ruby_39849') && isJunk('The%20King') && !isJunk('1984 by Orwell') && !isJunk('走れメロス'));
+const noon = new Date(2026, 0, 10);
+let st = addActivity({}, { seconds: 90 }, new Date(2026, 0, 9));
+assert.strictEqual(streak(st, noon), 1);
+st = addActivity(st, { added: 1 }, noon);
+assert.strictEqual(streak(st, noon), 2);
+assert.strictEqual(streak(st, new Date(2026, 0, 12)), 0);
+const picked = pickWords(['the lantern and Clara', 'a lantern near Clara', 'the'], (p) => p.split(' ').map((text) => ({ text })),
+  (w) => ({ word: w, meaning: 'm', hard: w.length > 3 }), new Set());
+assert.deepStrictEqual(picked.map((x) => x.word), ['lantern', 'near']);
+assert.deepStrictEqual(cloze({ word: 'fond', sentence: 'Never fond of it.' }), { text: 'Never _____ of it.', answer: 'fond' });
+assert.strictEqual(cloze({ word: 'art', sentence: 'The start.' }), null);
+assert.strictEqual(choices({ word: 'a', meaning: '1' }, [{ meaning: '1' }, { meaning: '2' }, { meaning: '3' }]).length, 3);
+assert(isRight(' Fond. ', 'fond') && !isRight('', undefined));
+console.log('Ad, istatistik ve oyun testleri geçti');

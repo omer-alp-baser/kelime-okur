@@ -29,6 +29,10 @@ import WordSheet from './src/WordSheet';
 import Review from './src/Review';
 import NightFilter from './src/NightFilter';
 import { isDue, newCard, review } from './src/srs';
+import { guessTitle, isJunk } from './src/title';
+import { addActivity, mergeStats } from './src/stats';
+import { askPermission, schedule } from './src/reminder';
+import Stats from './src/Stats';
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -45,13 +49,16 @@ export default function App() {
   const [pdfJob, setPdfJob] = useState(null);
   const [settings, setSettings] = useState(false);
   const [discover, setDiscover] = useState(false);
+  const [stats, setStats] = useState({});
+  const [showStats, setShowStats] = useState(false);
+  const activity = (change) => setStats((s) => addActivity(s, change));
   const t = THEMES[prefs.theme] || THEMES.light;
   const dueCount = saved.filter((c) => isDue(c)).length;
   const changePrefs = (change) => setPrefs((p) => ({ ...p, ...change }));
 
   useEffect(() => {
-    Promise.all([store.load('books', []), store.load('words', []), store.load('prefs', null), store.load('known', []), store.load('notes', []), store.load('bookmarks', {})])
-      .then(([b, w, p, k, n, m]) => { setBooks(b); setSaved(w); setKnown(k); setNotes(n); setBookmarks(m); setPrefs(withDefaults(p)); setReady(true); })
+    Promise.all([store.load('books', []), store.load('words', []), store.load('prefs', null), store.load('known', []), store.load('notes', []), store.load('bookmarks', {}), store.load('stats', {})])
+      .then(([b, w, p, k, n, m, st]) => { setStats(st); fixTitles(b); setBooks(b); setSaved(w); setKnown(k); setNotes(n); setBookmarks(m); setPrefs(withDefaults(p)); setReady(true); })
       // Okunamayan kayıtların üzerine boş liste yazılmasın diye ready açılmaz
       .catch(() => Alert.alert('Kayıtlar okunamadı', 'Uygulamayı kapatıp tekrar aç.'));
   }, []);
@@ -61,6 +68,9 @@ export default function App() {
   useEffect(() => { if (ready) store.save('known', known); }, [ready, known]);
   useEffect(() => { if (ready) store.save('notes', notes); }, [ready, notes]);
   useEffect(() => { if (ready) store.save('bookmarks', bookmarks); }, [ready, bookmarks]);
+  useEffect(() => { if (ready) store.save('stats', stats); }, [ready, stats]);
+  // Kartlar ya da saat değişince hatırlatmalar yeniden kurulur
+  useEffect(() => { if (ready) schedule(prefs.remind, saved).catch(() => {}); }, [ready, saved, prefs.remind]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -72,12 +82,25 @@ export default function App() {
     return () => sub.remove();
   }, [book, tab, discover]);
 
-  const addBook = async (title, raw) => {
+  // Eski sürümde dosya adıyla kaydedilmiş anlamsız adları düzelt
+  const fixTitles = async (list) => {
+    for (const b of list.filter((x) => isJunk(x.title))) {
+      try {
+        const title = guessTitle(await store.loadBook(b.id), b.title);
+        if (title !== b.title) updateBook(b.id, { title });
+      } catch { /* kitap okunamazsa adı olduğu gibi kalır */ }
+    }
+  };
+
+  const addBook = async (fileName, raw, meta = '', cover = null) => {
     const paragraphs = raw.map(tidy).filter(Boolean);
     if (!paragraphs.length) throw new Error('Kitapta okunabilir metin yok (taranmış sayfalar desteklenmez)');
     const id = String(Date.now());
     await store.saveBook(id, paragraphs);
-    setBooks((b) => [{ id, title, status: 'todo' }, ...b]);
+    const title = guessTitle(paragraphs, fileName, meta);
+    // Kapak kaydedilemezse kitap yine eklenir
+    const image = cover ? await store.saveCover(id, cover.bytes, cover.ext).catch(() => null) : null;
+    setBooks((b) => [{ id, title, status: 'todo', ...(image && { cover: image }) }, ...b]);
   };
 
   // Yükleniyor penceresi ekrana çizilsin diye ağır işten önce kısa süre beklenir
@@ -91,6 +114,7 @@ export default function App() {
     setBusy('');
   };
 
+  const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const extractPdf = (base64) => new Promise((resolve, reject) => {
     const done = (finish) => (value) => { setPdfJob(null); finish(value); };
     setPdfJob({ base64, onDone: done(resolve), onError: done(reject) });
@@ -109,7 +133,7 @@ export default function App() {
     if (!asset) return;
     await show('Kitap yükleniyor…');
     const type = asset.name.match(/\.(epub|txt|zip|pdf|mobi|azw3|azw|prc)$/i)?.[1].toLowerCase();
-    const name = asset.name.replace(/\.[^.]+$/, '');
+    const name = asset.name;
     if (type === 'txt') return addBook(name, textBook(new Uint8Array(await store.readBytes(asset)), await store.readText(asset)));
     // Aozora Bunko kitapları içinde TXT olan ZIP olarak iner
     if (type === 'zip') {
@@ -120,20 +144,26 @@ export default function App() {
       return addBook(name, textBook(bytes, new TextDecoder('utf-8').decode(bytes)));
     }
     if (type === 'pdf') {
-      const { title, paragraphs } = await extractPdf(await store.readBase64(asset));
-      return addBook(title || name, paragraphs);
+      const { title, paragraphs, cover } = await extractPdf(await store.readBase64(asset));
+      return addBook(name, paragraphs, title, cover ? { bytes: fromBase64(cover), ext: 'jpg' } : null);
     }
     if (type) {
       const bytes = await store.readBytes(asset);
-      const { title, paragraphs } = type === 'epub' ? await parseEpub(bytes) : parseMobi(bytes);
-      return addBook(title || name, paragraphs);
+      const { title, paragraphs, cover } = type === 'epub' ? await parseEpub(bytes) : parseMobi(bytes);
+      return addBook(name, paragraphs, title, cover);
     }
     throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT, ZIP');
   });
 
   const download = (r) => run(async () => {
     await show('Kitap indiriliyor…');
-    await addBook(r.title, parseText(await fetchWithTimeout(r.url, 60000)));
+    const text = await fetchWithTimeout(r.url, 60000);
+    let cover = null;
+    try {
+      const image = await fetchWithTimeout(`https://www.gutenberg.org/cache/epub/${r.id}/pg${r.id}.cover.medium.jpg`, 15000, 'arrayBuffer');
+      cover = { bytes: new Uint8Array(image), ext: 'jpg' };
+    } catch { /* kapağı olmayan kitaba renkli kapak çizilir */ }
+    await addBook(r.title, parseText(text), r.title, cover);
     Alert.alert('Eklendi', r.title);
   });
 
@@ -142,7 +172,7 @@ export default function App() {
     await show('Yedek hazırlanıyor…');
     const full = [];
     for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
-    const data = { app: 'kelime-okur', version: 1, books: full, words: saved, known, notes, bookmarks, pos: prefs.pos };
+    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
   }, 'Yedek alınamadı');
 
@@ -159,6 +189,7 @@ export default function App() {
     for (const b of data.books || []) if (!have.has(b.id)) await store.saveBook(b.id, b.paragraphs);
     setBooks(merged.books); setSaved(merged.words); setKnown(merged.known); setNotes(merged.notes); setBookmarks(merged.bookmarks);
     changePrefs({ pos: merged.pos });
+    setStats((s) => mergeStats(s, data.stats));
     Alert.alert('Yedek yüklendi');
   }, 'Geri yüklenemedi');
 
@@ -174,22 +205,34 @@ export default function App() {
         changePrefs({ pos: { ...prefs.pos, [b.id]: before } });
       }
       if (!b.id.startsWith('sample') && (b.status || 'todo') === 'todo') updateBook(b.id, { status: 'reading' });
-      setBook(full);
+      setBook({ ...full });
     } catch { Alert.alert('Kitap açılamadı'); }
     setBusy('');
   };
 
   const remove = (b) => Alert.alert('Kitap silinsin mi?', b.title, [
     { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
+    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); await store.deleteCover(b.cover); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
   ]);
+
+  const setCover = async (b, cover) => {
+    await store.deleteCover(b.cover);
+    updateBook(b.id, { cover });
+  };
+  const pickCover = (b) => run(async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+    if (r.canceled) return;
+    const asset = r.assets[0];
+    const ext = asset.name.match(/\.(jpe?g|png|webp|gif)$/i)?.[1].toLowerCase() || 'jpg';
+    await setCover(b, await store.saveCover(b.id, new Uint8Array(await store.readBytes(asset)), ext));
+  }, 'Kapak eklenemedi');
 
   const without = (list, entry) => list.filter((x) => !sameWord(x, entry));
   // Bir kelime ya öğreniliyordur ya da biliniyordur
   const toggleSave = (entry) => {
     const exists = saved.some((x) => sameWord(x, entry));
     setSaved((s) => (exists ? without(s, entry) : [newCard(entry), ...s]));
-    if (!exists) setKnown((k) => without(k, entry));
+    if (!exists) { setKnown((k) => without(k, entry)); activity({ added: 1 }); }
   };
   const toggleKnown = (entry) => {
     const exists = known.some((x) => sameWord(x, entry));
@@ -198,6 +241,7 @@ export default function App() {
   };
   const answer = (card, knew) => {
     const next = review(card, knew);
+    activity({ reviews: 1 });
     // Bilinemeyen kart sona gider; 30 günü geçen kart "Bildiklerim"e taşınır
     setSaved((s) => (next ? [...without(s, card), next] : without(s, card)));
     if (!next) setKnown((k) => [card, ...without(k, card)]);
@@ -221,6 +265,7 @@ export default function App() {
             bookmarks={bookmarks[book.id] || []} onBookmarks={(list) => setBookmarks((m) => ({ ...m, [book.id]: list }))}
             position={prefs.pos[book.id] || 0} onPosition={(p) => setPrefs((x) => ({ ...x, pos: { ...x.pos, [book.id]: p } }))}
             onProgress={(progress) => updateBook(book.id, { progress })}
+            onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown}
             onWord={setSelection} onBack={() => setBook(null)} />
         ) : discover ? (
           <Discover t={t} onBack={() => setDiscover(false)} onDownload={download} />
@@ -229,7 +274,8 @@ export default function App() {
             <View style={{ flex: 1 }}>
               {tab === 'library' ? (
                 <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
-                  onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook} />
+                  onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook}
+                  stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)} />
               ) : tab === 'review' ? (
                 <Review t={t} saved={saved} onReview={answer} />
               ) : tab === 'words' ? (
@@ -258,6 +304,14 @@ export default function App() {
           <Settings t={t} prefs={prefs} onChange={changePrefs} onClose={() => setSettings(false)}>
             <About t={t} onBackup={backup} onRestore={restore} />
           </Settings>
+        )}
+        {showStats && !book && (
+          <Stats t={t} prefs={prefs} stats={stats} learned={saved.length + known.length} onChange={changePrefs} onClose={() => setShowStats(false)}
+            onRemind={async (remind) => {
+              if (remind.on && !(await askPermission().catch(() => false))) return false;
+              changePrefs({ remind });
+              return true;
+            }} />
         )}
         {!!busy && <Busy t={t} label={busy} />}
         {pdfJob && <PdfExtractor job={pdfJob} onDone={pdfJob.onDone} onError={pdfJob.onError} />}

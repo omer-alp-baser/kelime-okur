@@ -43,6 +43,20 @@ export function htmlToParagraphs(html) {
 
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`))?.[1];
 
+// Kapak: EPUB3 "cover-image", EPUB2 <meta name="cover">, yoksa adında "cover" geçen resim
+async function epubCover(zip, opf, dir) {
+  const items = (opf.match(/<(?:opf:)?item\s[^>]*>/g) || [])
+    .map((tag) => ({ id: attr(tag, 'id'), href: attr(tag, 'href'), type: attr(tag, 'media-type') || '', properties: attr(tag, 'properties') || '' }))
+    .filter((x) => x.href && /^image\/(jpe?g|png|gif|webp)/.test(x.type));
+  const meta = (opf.match(/<meta\s[^>]*>/g) || []).find((tag) => attr(tag, 'name') === 'cover');
+  const item = items.find((x) => x.properties.includes('cover-image')) || items.find((x) => meta && x.id === attr(meta, 'content'))
+    || items.find((x) => /cover/i.test(`${x.id} ${x.href}`));
+  if (!item) return null;
+  const path = new URL(item.href, 'http://x/' + dir).pathname.slice(1);
+  const file = zip.file(decodeURIComponent(path)) || zip.file(path);
+  return file ? { bytes: await file.async('uint8array'), ext: item.type.split('/')[1].replace('jpeg', 'jpg') } : null;
+}
+
 export async function parseEpub(bytes) {
   const zip = await JSZip.loadAsync(bytes);
   const read = async (path) => {
@@ -66,7 +80,7 @@ export async function parseEpub(bytes) {
     if (file) for (const p of htmlToParagraphs(await file.async('string'))) paragraphs.push(p);
   }
   const title = decode(opf.match(/<dc:title[^>]*>([^<]*)</)?.[1] || '').trim();
-  return { title, paragraphs };
+  return { title, paragraphs, cover: await epubCover(zip, opf, dir) };
 }
 
 export function paginate(paragraphs, size = 1800) {

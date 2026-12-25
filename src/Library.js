@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import Cover from './Cover';
+import { streak } from './stats';
+import { day } from './srs';
 import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } from './ui';
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate }) {
+export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover }) {
   const [shelf, setShelf] = useState('all');
   const [editing, setEditing] = useState(null);
   const [tag, setTag] = useState('');
+  const [name, setName] = useState('');
+  const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
 
   const tags = [...new Set(books.map((b) => b.tag).filter(Boolean))];
   const shelves = [['all', 'Tümü'], ...STATUSES, ...tags.map((x) => [`#${x}`, x])];
@@ -21,7 +26,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
     return (
       <Pressable key={b.id} onPress={() => onOpen(b)}>
         <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Icon name="book-open" size={24} color={t.sub} />
+          <Cover book={b} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text numberOfLines={2} style={{ color: t.text, fontSize: 17, fontFamily: SERIF, fontWeight: '600' }}>{b.title}</Text>
             <Text style={{ color: t.sub, fontSize: 13 }}>{meta}</Text>
@@ -31,7 +36,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
               </View>
             )}
           </View>
-          {own && <IconButton t={t} icon="more-horizontal" name={`${b.title} seçenekleri`} onPress={() => { setEditing(b.id); setTag(b.tag || ''); }} />}
+          {own && <IconButton t={t} icon="more-horizontal" name={`${b.title} seçenekleri`} onPress={() => { setEditing(b.id); setTag(b.tag || ''); setName(b.title); }} />}
         </Card>
       </Pressable>
     );
@@ -44,6 +49,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
           <Image source={require('../assets/mark.png')} style={{ width: 34, height: 34 }} resizeMode="contain" />
         </View>
         <Title t={t} style={{ flex: 1, fontSize: 21 }}>Kelime Okur</Title>
+        <IconButton t={t} icon="bar-chart-2" name="İstatistik" onPress={onStats} />
         <IconButton t={t} icon="search" name="Kitap bul" onPress={onDiscover} />
         <IconButton t={t} text="Aa" name="Görünüm" onPress={onSettings} />
       </View>
@@ -58,6 +64,14 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
           <Icon name="chevron-right" size={22} color={t.onAccent} />
         </Pressable>
 
+        <Pressable onPress={onStats}>
+          <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+            <Icon name="target" size={18} color={t.accent} />
+            <Text style={{ flex: 1, color: t.text }}>Bugün {minutes} / {prefs.goal} dk · {streak(stats)} gün üst üste</Text>
+            <Icon name="chevron-right" size={18} color={t.sub} />
+          </Card>
+        </Pressable>
+
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {shelves.map(([v, name]) => <Button key={v} t={t} small ghost={shelf !== v} label={name} onPress={() => setShelf(v)} />)}
         </ScrollView>
@@ -70,11 +84,20 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
 
       {edited && (
         <Sheet t={t} prefs={prefs} title={edited.title} onClose={() => setEditing(null)}>
+          <Label t={t} icon="edit-2">Kitabın adı</Label>
+          <TextInput value={name} onChangeText={setName} style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: t.text }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Cover book={edited} width={60} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Button t={t} small ghost icon="image" label="Kapak resmi seç" onPress={() => onPickCover(edited)} />
+              {!!edited.cover && <Button t={t} small ghost icon="x" label="Resmi kaldır" onPress={() => onRemoveCover(edited)} />}
+            </View>
+          </View>
           <Choice t={t} label="Raf" icon="bookmark" value={edited.status || 'todo'} options={STATUSES} onChange={(status) => onUpdate(edited.id, { status })} />
           <Label t={t} icon="tag">Kategori (ör. roman, polisiye)</Label>
           <TextInput value={tag} onChangeText={setTag} placeholder="İsteğe bağlı" placeholderTextColor={t.sub}
             style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: t.text }} />
-          <Button t={t} icon="check" label="Kaydet" onPress={() => { onUpdate(edited.id, { tag: tag.trim() }); setEditing(null); }} />
+          <Button t={t} icon="check" label="Kaydet" onPress={() => { onUpdate(edited.id, { tag: tag.trim(), title: name.trim() || edited.title }); setEditing(null); }} />
           <Button t={t} ghost icon="trash-2" label="Kitabı sil" onPress={() => { setEditing(null); onDelete(edited); }} />
         </Sheet>
       )}

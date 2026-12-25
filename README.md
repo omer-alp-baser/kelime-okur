@@ -16,6 +16,11 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 - 🇯🇵 Japonca: dokununca kelime, okunuş ve kanji bilgisi, JLPT (N5–N1) seviyesi ve kitap analizi
 - 🇩🇪 🇫🇷 🇪🇸 Almanca, Fransızca, İspanyolca: Türkçe sözlük, kök biçim, kalıplar, tahmini seviye ve o dilde kitap arama
 - 🌙 Gece modu ve göz filtresiyle rahat oku
+- 🗣️ Sayfayı sesli oku; okunan cümle renklenir, sayfalar kendiliğinden çevrilir
+- 🃏 Okumadan önce kitaptaki sık geçen 20 kelimeyi çalış
+- 🎯 Çoktan seçmeli, dinle-yaz ve boşluk doldurma oyunları
+- 🔥 Günlük okuma hedefi, istatistik, gün serisi ve isteğe bağlı hatırlatma bildirimi
+- 🖼️ Kitap kapakları (EPUB, PDF, MOBI, Gutenberg ya da galeriden); kitap adı içerikten bulunur
 
 Ücret yok, reklam yok, hesap açmak yok. Kitap indirmek ve çevrimiçi çeviri için internet gerekir.
 

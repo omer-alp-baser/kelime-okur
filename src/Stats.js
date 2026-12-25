@@ -1,0 +1,78 @@
+import { Alert, Modal, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import NightFilter from './NightFilter';
+import { EMPTY_DAY, streak, totals, week } from './stats';
+import { day } from './srs';
+import { Card, Choice, IconButton, Label, Title } from './ui';
+
+const DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+
+export default function Stats({ t, prefs, stats, learned, onChange, onRemind, onClose }) {
+  const insets = useSafeAreaInsets();
+  const today = { ...EMPTY_DAY, ...stats[day()] };
+  const minutes = Math.floor(today.seconds / 60);
+  const goal = prefs.goal;
+  const days = week(stats);
+  const all = totals(stats);
+  const top = Math.max(goal * 60, ...days.map((d) => d.seconds));
+  const number = (value, label) => (
+    <Card t={t} style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 }}>
+      <Text style={{ color: t.accent, fontSize: 26, fontWeight: '700' }}>{value}</Text>
+      <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center' }}>{label}</Text>
+    </Card>
+  );
+  const remind = async (change) => {
+    const value = { on: false, hour: 19, ...prefs.remind, ...change };
+    if (!(await onRemind(value))) Alert.alert('Bildirim izni yok', 'Telefon ayarlarından Kelime Okur için bildirimlere izin ver.');
+  };
+
+  return (
+    <Modal animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
+          <IconButton t={t} icon="arrow-left" name="Geri" onPress={onClose} />
+          <Title t={t}>İstatistik ve hedef</Title>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 24 }}>
+          <Card t={t} style={{ gap: 8 }}>
+            <Label t={t} icon="target">Bugünkü okuma: {minutes} / {goal} dakika</Label>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: t.line }}>
+              <View style={{ height: 10, borderRadius: 5, opacity: today.seconds ? 1 : 0, width: `${Math.min(100, (today.seconds / (goal * 60)) * 100)}%`, backgroundColor: t.accent }} />
+            </View>
+          </Card>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {number(streak(stats), 'Gün üst üste')}
+            {number(today.added, 'Bugün eklenen kelime')}
+            {number(today.reviews, 'Bugünkü tekrar')}
+          </View>
+          <Card t={t} style={{ gap: 10 }}>
+            <Label t={t} icon="bar-chart-2">Son 7 gün (dakika)</Label>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 130 }}>
+              {days.map((d) => (
+                <View key={d.date} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                  <Text style={{ color: t.sub, fontSize: 11 }}>{Math.floor(d.seconds / 60)}</Text>
+                  <View style={{ alignSelf: 'stretch', height: Math.max(3, (d.seconds / top) * 90), borderRadius: 4, backgroundColor: d.seconds >= goal * 60 ? t.accent : t.soft }} />
+                  <Text style={{ color: t.sub, fontSize: 11 }}>{DAYS[new Date(`${d.date}T12:00:00`).getDay()]}</Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {number(Math.floor(all.seconds / 60), 'Toplam dakika')}
+            {number(learned, 'Öğrenilen ve bilinen kelime')}
+            {number(all.reviews, 'Toplam tekrar')}
+          </View>
+          <Choice t={t} label="Günlük hedef (dakika)" icon="target" value={goal} options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} onChange={(v) => onChange({ goal: v })} />
+          <Choice t={t} label="Günlük hatırlatma" icon="bell" value={!!prefs.remind?.on} options={[[false, 'Kapalı'], [true, 'Açık']]} onChange={(on) => remind({ on })} />
+          {!!prefs.remind?.on && (
+            <>
+              <Choice t={t} label="Saat" icon="clock" value={prefs.remind.hour} options={[[9, '09:00'], [13, '13:00'], [19, '19:00'], [21, '21:00']]} onChange={(hour) => remind({ hour })} />
+              <Text style={{ color: t.sub }}>Her gün bu saatte, bekleyen kartın varsa bildirim gelir. Telefon pil tasarrufu için birkaç dakika geciktirebilir.</Text>
+            </>
+          )}
+        </ScrollView>
+      </View>
+      <NightFilter level={prefs.filter} dim={prefs.dim} />
+    </Modal>
+  );
+}

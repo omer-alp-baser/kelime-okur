@@ -6,6 +6,21 @@ const lib = 'node_modules/pdfjs-dist/legacy/build/';
 const main = `
 var chunks = [];
 function send(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+// İlk sayfanın küçük resmi. "print" amacı görünmeyen pencerede de çizer.
+async function cover(doc) {
+  try {
+    var page = await doc.getPage(1);
+    var view = page.getViewport({ scale: 1 });
+    view = page.getViewport({ scale: 300 / view.width });
+    var canvas = document.createElement('canvas');
+    canvas.width = view.width; canvas.height = view.height;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var task = page.render({ canvasContext: ctx, viewport: view, intent: 'print' });
+    await Promise.race([task.promise, new Promise(function (_, no) { setTimeout(no, 15000); })]);
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  } catch (e) { return ''; }
+}
 async function run() {
   try {
     var bin = atob(chunks.join('')); chunks = [];
@@ -25,7 +40,7 @@ async function run() {
       if (n % 10 === 0) send({ progress: n + ' / ' + doc.numPages });
     }
     var info = await doc.getMetadata().catch(function () { return {}; });
-    send({ title: (info.info && info.info.Title) || '', paragraphs: pdfParagraphs(pages) });
+    send({ title: (info.info && info.info.Title) || '', paragraphs: pdfParagraphs(pages), cover: await cover(doc) });
   } catch (e) {
     send({ error: e && e.name === 'PasswordException' ? 'Bu PDF parola korumalı' : 'PDF okunamadı' });
   }

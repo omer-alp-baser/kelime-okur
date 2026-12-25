@@ -64,8 +64,19 @@ tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
 tap('fond'); wait('Biliyorum'); shot('3-sozluk')
 tap('Kaydet'); back()
 tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
+tap('Sesli oku'); time.sleep(4); shot('10-sesli'); wait('Yavaş'); tap('Durdur')
+tap('İçindekiler'); tap('Okumadan önce'); wait('Karta ekle', 60); shot('11-hazirlik'); tap('Karta ekle'); back()
 tap('İçindekiler'); wait('Yer imleri'); back()
 back(); wait('Kitap Ekle')
+# Tekrar oyunu ve istatistik ekranı; bildirim modülü de denenir
+tap('Tekrar'); tap('Çoktan seçmeli'); wait('Alıştırma'); shot('12-oyun'); tap('Kitaplar')
+adb('shell', 'pm', 'grant', P, 'android.permission.POST_NOTIFICATIONS')
+tap('İstatistik'); wait('Gün üst üste'); shot('13-istatistik')
+def reveal_up(text):
+    for _ in range(6):
+        if find(text): return
+        swipe_up()
+reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün'); back(); wait('Kitap Ekle')
 
 # Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
 def reveal_down(text):

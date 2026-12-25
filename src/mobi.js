@@ -45,6 +45,29 @@ function decodeBytes(bytes, encoding) {
   return s;
 }
 
+// EXTH 201: kapağın, ilk resim kaydına göre sırası
+function mobiCover(head, record, count) {
+  if (head.length < 132 || ascii(head, 16, 4) !== 'MOBI' || !(u32(head, 128) & 0x40)) return null;
+  let at = 16 + u32(head, 20);
+  if (at + 12 > head.length || ascii(head, at, 4) !== 'EXTH') return null;
+  const first = u32(head, 108);
+  let n = u32(head, at + 8);
+  at += 12;
+  for (; n > 0 && at + 8 <= head.length; n--) {
+    const type = u32(head, at), length = u32(head, at + 4);
+    if (length < 8) break;
+    if (type === 201) {
+      const i = first + u32(head, at + 8);
+      if (i >= count) return null;
+      const data = record(i);
+      const ext = data[0] === 0xff && data[1] === 0xd8 ? 'jpg' : data[0] === 0x89 && data[1] === 0x50 ? 'png' : null;
+      return ext ? { bytes: data.slice(), ext } : null;
+    }
+    at += length;
+  }
+  return null;
+}
+
 export function parseMobi(buffer) {
   const b = new Uint8Array(buffer);
   if (b.length < 100 || ascii(b, 60, 8) !== 'BOOKMOBI') throw new Error('Geçerli bir MOBI dosyası değil');
@@ -67,5 +90,5 @@ export function parseMobi(buffer) {
   const paragraphs = htmlToParagraphs(decodeBytes(bytes, encoding)).filter((p) => !/\{[^}]*:[^}]*\}/.test(p));
   const nameAt = u32(head, 84), nameLength = u32(head, 88);
   const title = nameAt && nameAt + nameLength <= head.length ? decodeBytes(head.subarray(nameAt, nameAt + nameLength), encoding) : '';
-  return { title: title.trim(), paragraphs };
+  return { title: title.trim(), paragraphs, cover: mobiCover(head, record, count) };
 }
