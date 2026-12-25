@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, FlatList, ScrollView, Text, TextInput, View, useWindowDimensions, Pressable } from 'react-native';
+import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindowDimensions, Pressable } from 'react-native';
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
 import { analyze } from './dict';
@@ -130,7 +130,12 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       } else setReading(null);
     };
     if (!line) { advance(); return undefined; }
-    Speech.speak(line.say, { language: speechOf(lang), rate, onDone: advance, onError: () => { if (id === session.current) setReading(null); } });
+    Speech.speak(line.say, { language: speechOf(lang), rate, onDone: advance, onError: (e) => {
+        if (id !== session.current) return;
+        console.log('Seslendirme hatası:', String(e?.message || e));
+        setReading(null);
+        Alert.alert('Seslendirme yapılamadı', 'Telefon ayarlarında "Metin okuma" bölümünden bu dilin ses paketini indirip tekrar dene.');
+      } });
     return () => { session.current++; Speech.stop(); };
   }, [reading, rate]);
   const hush = () => setReading(null);
