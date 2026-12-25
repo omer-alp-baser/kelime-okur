@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# Aynı anda iki derleme aynı numarayı almasın
+concurrency: apk-release
 permissions:
   contents: write
 jobs:
@@ -20,6 +22,17 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm test
+      # Sürüm numarası: son v2.N yayınının bir fazlası (v2.1 = eski v13). Başarısız denemeler sayılmaz.
+      - name: Sürüm numarasını belirle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          last=$(echo "$tags" | sed -n 's/^v2\.\([0-9]*\)$/\1/p' | sort -n | tail -1)
+          version="2.$(( ${last:-1} + 1 ))"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.version=process.argv[1];a.expo.android.versionCode=Number(process.argv[2]);fs.writeFileSync('app.json',JSON.stringify(a,null,2))" "$version" "$GITHUB_RUN_NUMBER"
       - run: npx expo prebuild --platform android --no-install
       - run: ./gradlew assembleRelease --no-daemon
         working-directory: android
@@ -33,6 +46,6 @@ jobs:
           api-level: 34
           arch: x86_64
           script: python3 scripts/smoke.py kelime-okur.apk
-      - run: gh release create "v${{ github.run_number }}" kelime-okur.apk --title "Kelime Okur v${{ github.run_number }}" --notes "Telefona indirip kurun."
+      - run: gh release create "v$VERSION" kelime-okur.apk --title "Kelime Okur v$VERSION" --notes "Telefona indirip kurun."
         env:
           GH_TOKEN: ${{ github.token }}
