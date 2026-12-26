@@ -161,10 +161,15 @@ def seed():
     book = {'id': '1', 'title': 'Deneme', 'status': 'todo', 'lang': 'en',
             'audio': {'id': '1', 'seconds': 40, 'sections': [{'title': str(i), 'url': url, 'seconds': 20} for i in (1, 2)]}}
     sql = ''.join("insert or replace into catalystLocalStorage(key,value) values('%s','%s');" % (k, json.dumps(v))
-                  for k, v in [('books', [book]), ('book-1', ['A short story.'])])
+                  for k, v in [('books', [book])])
     adb('shell', 'am', 'force-stop', P); adb('root'); time.sleep(5); adb('wait-for-device')
     out = subprocess.run(['adb', 'shell', f'sqlite3 /data/data/{P}/databases/RKStorage {shlex.quote(sql)} && echo TAMAM'], capture_output=True, text=True)
     if 'TAMAM' not in out.stdout: fail('deneme kitabı yazılamadı: ' + out.stdout + out.stderr)
+    # Kitap metni ayrı dosyada durur; sahibi uygulama olmalı
+    files = f'/data/data/{P}/files'
+    text = shlex.quote(json.dumps(['A short story.']))
+    out = subprocess.run(['adb', 'shell', f'echo {text} > {files}/book-1.json && chown $(stat -c %u:%g {files}) {files}/book-1.json && restorecon {files}/book-1.json && echo TAMAM'], capture_output=True, text=True)
+    if 'TAMAM' not in out.stdout: fail('deneme metni yazılamadı: ' + out.stdout + out.stderr)
     adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(8)
 
 seed()
