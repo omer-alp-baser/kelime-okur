@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AudioModal from './AudioModal';
 import Cover from './Cover';
+import { SCENES } from './card/styles';
 import { streak } from './stats';
 import { day } from './srs';
 import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } from './ui';
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, download, onDownloadAudio, onCancelAudio, onDeleteAudio }) {
+export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, downloads, onDownloadAudio, onDeleteAudio }) {
   const [shelf, setShelf] = useState('all');
   const [editing, setEditing] = useState(null);
   const [tag, setTag] = useState('');
   const [name, setName] = useState('');
   const [listening, setListening] = useState(null);
+  const [designs, setDesigns] = useState(false);
   const audible = books.find((b) => b.id === listening && b.audio);
   const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
 
@@ -25,7 +27,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
   const book = (b) => {
     const own = !b.id.startsWith('sample');
     const percent = Math.round((b.progress || 0) * 100);
-    const meta = own ? [download?.id === b.id && `Ses iniyor ${download.done}/${download.total}`, STATUSES.find(([v]) => v === (b.status || 'todo'))[1], b.tag, percent > 0 && `%${percent} okundu`].filter(Boolean).join(' • ') : 'Örnek hikâye';
+    const meta = own ? [b.audioIds && !b.audioReady && `Ses iniyor %${downloads[b.id]?.percent || 0}`, STATUSES.find(([v]) => v === (b.status || 'todo'))[1], b.tag, percent > 0 && `%${percent} okundu`].filter(Boolean).join(' • ') : 'Örnek hikâye';
     return (
       <Pressable key={b.id} onPress={() => onOpen(b)}>
         <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -89,7 +91,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
       </ScrollView>
 
       {audible && (
-        <AudioModal t={t} book={audible} download={download} onDownload={() => onDownloadAudio(audible)} onCancel={onCancelAudio}
+        <AudioModal t={t} book={audible} progress={downloads[audible.id]} onDownload={() => onDownloadAudio(audible)}
           onDelete={() => onDeleteAudio(audible)} onVoice={(voice) => onUpdate(audible.id, { voice })} onClose={() => setListening(null)} />
       )}
 
@@ -101,9 +103,22 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
             <Cover book={edited} width={60} />
             <View style={{ flex: 1, gap: 8 }}>
               <Button t={t} small ghost icon="image" label="Kapak resmi seç" onPress={() => onPickCover(edited)} />
+              <Button t={t} small ghost={!designs} icon="layout" label="Kapak tasarımları" onPress={() => setDesigns(!designs)} />
               {!!edited.cover && <Button t={t} small ghost icon="x" label="Resmi kaldır" onPress={() => onRemoveCover(edited)} />}
             </View>
           </View>
+          {designs && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {[[undefined, 'Varsayılan'], ...SCENES].map(([id, label]) => (
+                <Pressable key={label} accessibilityLabel={`Tasarım: ${label}`} onPress={() => onUpdate(edited.id, { design: id })} style={{ alignItems: 'center', gap: 4, width: 72 }}>
+                  <View style={{ padding: 3, borderRadius: 10, borderWidth: 2, borderColor: edited.design === id ? t.accent : 'transparent' }}>
+                    <Cover book={{ ...edited, design: id }} width={60} />
+                  </View>
+                  <Text numberOfLines={1} style={{ color: t.sub, fontSize: 11 }}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
           <Choice t={t} label="Raf" icon="bookmark" value={edited.status || 'todo'} options={STATUSES} onChange={(status) => onUpdate(edited.id, { status })} />
           <Label t={t} icon="tag">Kategori (ör. roman, polisiye)</Label>
           <TextInput value={tag} onChangeText={setTag} placeholder="İsteğe bağlı" placeholderTextColor={t.sub}

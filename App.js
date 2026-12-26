@@ -177,7 +177,7 @@ export default function App() {
     await show('Yedek hazırlanıyor…');
     const full = [];
     for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
-    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, audioReady, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
+    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, audioReady, audioIds, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
   }, 'Yedek alınamadı');
 
@@ -217,7 +217,7 @@ export default function App() {
 
   const remove = (b) => Alert.alert('Kitap silinsin mi?', b.title, [
     { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); await store.deleteCover(b.cover); await store.deleteAudio(b.id); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
+    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); await store.deleteCover(b.cover); await store.deleteAudio(b.id, b.audioIds || []); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
   ]);
 
   const setCover = async (b, cover) => {
@@ -248,27 +248,54 @@ export default function App() {
     })();
   }, [ready, books.length]);
 
-  const [audioJob, setAudioJob] = useState(null); // { id, done, total }
-  const cancelled = useRef(false);
-  const downloadAudio = async (b) => {
-    const { sections } = b.audio;
-    cancelled.current = false;
-    try {
-      for (let i = 0; i < sections.length && !cancelled.current; i++) {
-        setAudioJob({ id: b.id, done: i, total: sections.length });
-        await store.saveAudio(b.id, i, sections[i].url);
-      }
-      if (cancelled.current) await store.deleteAudio(b.id);
-      else updateBook(b.id, { audioReady: true, voice: 'book', audioAt: null });
-    } catch {
-      await store.deleteAudio(b.id);
-      Alert.alert('Sesli kitap indirilemedi', 'İnternet bağlantını ve boş alanı kontrol edip tekrar dene.');
-    }
-    setAudioJob(null);
-  };
+  // İnen sesli kitaplar izlenir; indirme uygulama kapalıyken de sürer
+  const [downloads, setDownloads] = useState({}); // id -> { percent, done, left, waiting }
+  const firstSample = useRef({});
+  const pending = books.filter((b) => b.audioIds && !b.audioReady);
+  const pendingKey = pending.map((b) => b.audioIds.join()).join(';');
   const removeAudio = async (b) => {
-    await store.deleteAudio(b.id);
-    updateBook(b.id, { audioReady: false, audioAt: null });
+    updateBook(b.id, { audioReady: false, audioIds: null, audioAt: null });
+    await store.deleteAudio(b.id, b.audioIds || []);
+  };
+  useEffect(() => {
+    if (!ready || !pendingKey) return;
+    let over = false;
+    const tick = () => {
+      if (over) return;
+      const next = {};
+      for (const b of pending) {
+        const rows = store.audioStatus(b.audioIds);
+        const done = rows.filter((r) => r.status === 'ok').length;
+        if (rows.length < b.audioIds.length || rows.some((r) => r.status === 'failed')) {
+          over = true;
+          removeAudio(b);
+          Alert.alert('Sesli kitap indirilemedi', `“${b.title}” indirmesi iptal edildi ya da yarıda kaldı. Boş alanı kontrol edip tekrar dene.`);
+        } else if (done === rows.length) {
+          updateBook(b.id, { audioReady: true, voice: 'book', audioAt: null });
+        } else {
+          const bytes = rows.reduce((n, r) => n + r.bytes, 0);
+          const expected = Math.max(b.audio.seconds * 8000, bytes + 1); // 64 kbps tahmini
+          const first = (firstSample.current[b.audioIds[0]] ||= { at: Date.now(), bytes });
+          const rate = (bytes - first.bytes) / ((Date.now() - first.at) / 1000);
+          next[b.id] = {
+            done, percent: Math.min(99, Math.round((bytes / expected) * 100)),
+            left: Date.now() - first.at > 5000 && rate > 0 ? (expected - bytes) / rate : 0,
+            waiting: !rows.some((r) => r.status === 'running') && rows.some((r) => r.status === 'paused'),
+          };
+        }
+      }
+      setDownloads(next);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [ready, pendingKey]);
+  const downloadAudio = (b) => {
+    try {
+      updateBook(b.id, { audioIds: store.startAudio(b.id, b.audio.sections, b.title), audioReady: false });
+    } catch {
+      Alert.alert('Sesli kitap indirilemedi', 'İndirme başlatılamadı. Telefonun “İndirmeler” uygulamasının açık olduğunu kontrol et.');
+    }
   };
 
   const without = (list, entry) => list.filter((x) => !sameWord(x, entry));
@@ -321,13 +348,13 @@ export default function App() {
                 <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
                   onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook}
                   stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)}
-                  download={audioJob} onDownloadAudio={downloadAudio} onCancelAudio={() => { cancelled.current = true; }} onDeleteAudio={removeAudio} />
+                  downloads={downloads} onDownloadAudio={downloadAudio} onDeleteAudio={removeAudio} />
               ) : tab === 'review' ? (
                 <Review t={t} saved={saved} onReview={answer} />
               ) : tab === 'words' ? (
                 <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
               ) : (
-                <Notes t={t} prefs={prefs} notes={notes} books={books} onScene={updateBook} onRemove={removeNote} />
+                <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
               )}
             </View>
             <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card }}>

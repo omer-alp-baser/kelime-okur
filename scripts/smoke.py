@@ -154,4 +154,21 @@ if '--online' in sys.argv:
         time.sleep(1)
     shot('5-arama'); tap('İndir ve ekle'); wait('Eklendi', 90); shot('6-indirildi')
 
+# Sesli kitap indirme: küçük dosyalı deneme kitabı doğrudan uygulama deposuna yazılır
+def seed():
+    import json, shlex
+    url = 'https://raw.githubusercontent.com/omer-alp-baser/kelime-okur/main/assets/mark.png'
+    book = {'id': '1', 'title': 'Deneme', 'status': 'todo', 'lang': 'en',
+            'audio': {'id': '1', 'seconds': 2, 'sections': [{'title': str(i), 'url': url, 'seconds': 1} for i in (1, 2)]}}
+    sql = ''.join("insert or replace into catalystLocalStorage(key,value) values('%s','%s');" % (k, json.dumps(v))
+                  for k, v in [('books', [book]), ('book-1', ['A short story.'])])
+    adb('shell', 'am', 'force-stop', P); adb('root'); time.sleep(5); adb('wait-for-device')
+    out = subprocess.run(['adb', 'shell', f'sqlite3 /data/data/{P}/databases/RKStorage {shlex.quote(sql)} && echo TAMAM'], capture_output=True, text=True)
+    if 'TAMAM' not in out.stdout: fail('deneme kitabı yazılamadı: ' + out.stdout + out.stderr)
+    adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(8)
+
+seed()
+tap('Deneme sesli kitap', 60); shot('20-sesli-kitap'); tap('Yükle'); shot('21-iniyor')
+wait('Sesli kitap indirildi', 90); shot('22-indi'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
+tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); back()
 print('BASARILI')

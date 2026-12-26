@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
+import Downloader from '../modules/downloader';
 
 export async function load(key, fallback) {
   const v = await AsyncStorage.getItem(key);
@@ -39,13 +40,18 @@ export const readText = (asset) => new File(asset.uri).text();
 export const readBytes = async (asset) => new File(asset.uri).arrayBuffer();
 export const readBase64 = async (asset) => new File(asset.uri).base64();
 
-// İndirilen sesli kitap bölümleri
-const audioDir = (id) => new Directory(Paths.document, `audio-${id}`);
-export async function saveAudio(id, index, url) {
-  audioDir(id).create({ idempotent: true });
-  await File.downloadFileAsync(url, new File(audioDir(id), `${index}.mp3`), { idempotent: true });
+// Sesli kitap bölümleri Android'in indirme yöneticisiyle iner
+const chapter = (id, index) => `audio-${id}/${index}.mp3`;
+const oldDir = (id) => new Directory(Paths.document, `audio-${id}`); // v2.4'te indirilenler
+export const startAudio = (id, sections, title) =>
+  sections.map((s, i) => Downloader.enqueue(s.url, chapter(id, i), `${title} · ${i + 1}/${sections.length}`, 'Sesli kitap indiriliyor'));
+export const audioStatus = (ids) => Downloader.query(ids);
+export function audioUri(id, index) {
+  const old = new File(oldDir(id), `${index}.mp3`);
+  return old.exists ? old.uri : Downloader.uri(chapter(id, index));
 }
-export const audioUri = (id, index) => new File(audioDir(id), `${index}.mp3`).uri;
-export async function deleteAudio(id) {
-  if (audioDir(id).exists) audioDir(id).delete();
+export async function deleteAudio(id, ids = []) {
+  Downloader.remove(ids);
+  Downloader.deleteDir(`audio-${id}`);
+  if (oldDir(id).exists) oldDir(id).delete();
 }

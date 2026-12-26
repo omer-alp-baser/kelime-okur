@@ -17,13 +17,13 @@ import SavedNotice from './SavedNotice';
 
 const RATIOS = { '4:5': 1.25, '1:1': 1, '9:16': 16 / 9 };
 
-export default function CardStudio({ t, prefs, quote, book, onScene, onClose }) {
+export default function CardStudio({ t, prefs, quote, onClose }) {
   const insets = useSafeAreaInsets();
   // Eski notlarda dil kayıtlı değil
   const lang = isJapanese([quote.sentence]) ? 'ja' : quote.lang || 'en';
   const [style, setStyle] = useState('classic');
   const [picked, setPicked] = useState({});
-  const [scene, setScene] = useState(book?.scene || sceneFor(lang));
+  const [scene, setScene] = useState(sceneFor(lang));
   const [shape, setShape] = useState('4:5');
   const [room, setRoom] = useState(0);
   const [shrink, setShrink] = useState(1);
@@ -57,11 +57,6 @@ export default function CardStudio({ t, prefs, quote, book, onScene, onClose }) 
   // Yazı alana sığmıyorsa biraz küçültülür
   const space = style === 'scene' ? size.height * 0.5 : size.height;
   const fit = (e) => { if (e.nativeEvent.layout.height > space + 1 && shrink > 0.4) setShrink(shrink * 0.9); };
-  const pick = (change) => {
-    if (change.scene) setScene(change.scene);
-    onScene?.({ scene: change.scene || scene, sceneTime: change.time || (style === 'scene' ? color : 'dusk') });
-  };
-
   const capture = () => captureRef(card, { format: 'png', quality: 1, width: 1080, height: Math.round(1080 * ratio) });
   const attempt = async (job, failed) => {
     setBusy(true);
@@ -85,7 +80,7 @@ export default function CardStudio({ t, prefs, quote, book, onScene, onClose }) 
                   <Text style={[text, { fontSize, lineHeight: fontSize * 1.4 }]}>“{quote.sentence}”</Text>
                   <Text style={[text, { fontSize: 14 * unit * shrink, opacity: 0.75 }]}>— {quote.bookTitle}</Text>
                   {!!quote.note && <Text style={[text, { fontSize: 14 * unit * shrink, fontStyle: 'italic' }]}>{quote.note}</Text>}
-                  <Text style={{ color: ink, opacity: 0.9, fontSize: 13 * unit * shrink, fontWeight: '700', textAlign: 'right' }}>Kelime Okur</Text>
+                  <Text style={{ color: ink, opacity: 0.9, fontSize: 13 * unit * shrink, fontWeight: '700', textAlign: 'right', marginRight: h({ book: 60, postit: 36 }[style] || 0) }}>Kelime Okur</Text>
                 </View>
               </View>
             </View>
@@ -96,12 +91,12 @@ export default function CardStudio({ t, prefs, quote, book, onScene, onClose }) 
           <Label t={t} icon="droplet">Renk</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {colors.map(([name, c], i) => (
-              <Pressable key={name} accessibilityLabel={name} onPress={() => { setPicked((p) => ({ ...p, [style]: i })); if (style === 'scene') pick({ time: c }); }}
+              <Pressable key={name} accessibilityLabel={name} onPress={() => { setPicked((p) => ({ ...p, [style]: i })); }}
                 style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c === 'day' ? '#BFE3F5' : c === 'dusk' ? '#F7B7A3' : c === 'night' ? '#111A3A' : c,
                   borderWidth: (picked[style] || 0) === i ? 3 : 1, borderColor: (picked[style] || 0) === i ? t.accent : t.line }} />
             ))}
           </View>
-          {(style === 'scene' || style === 'glass') && <Choice t={t} label="Manzara" icon="image" value={scene} options={SCENES} onChange={(v) => pick({ scene: v })} />}
+          {(style === 'scene' || style === 'glass') && <Choice t={t} label="Manzara" icon="image" value={scene} options={SCENES} onChange={setScene} />}
           <Button t={t} icon="download" label="PNG olarak kaydet" loading={busy} onPress={() => attempt(async () => {
             const uri = await capture();
             if (await saveImage(uri)) setDone(uri); else Alert.alert('Galeri izni verilmedi');
