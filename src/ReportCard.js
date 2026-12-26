@@ -21,7 +21,7 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
   const card = useRef(null);
   const r = monthReport(stats, books, monthKey(offset));
   const height = width * 1.25;
-  const u = width / 360;
+  const u = width / 360 || 1; // ilk çizimde genişlik bilinmez; yazı boyutu 0 olursa Android uygulamayı kapatır
   const capture = () => captureRef(card, { format: 'png', quality: 1, width: 1080, height: 1350 });
   const share = async (uri) => { try { await shareImage(uri || await capture()); } catch { Alert.alert('Paylaşılamadı'); } };
   const figure = (value, label, size = 34) => (
