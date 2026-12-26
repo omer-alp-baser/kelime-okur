@@ -168,7 +168,12 @@ def seed():
     adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(8)
 
 seed()
-tap('Deneme sesli kitap', 60); shot('20-sesli-kitap'); tap('Yükle'); shot('21-iniyor')
+tap('Deneme sesli kitap', 60); shot('20-sesli-kitap'); 
+# "Yükle" açıklama metninde de geçtiği için düğme birebir aranır
+button = next((n for n in nodes() if n.get('text') == 'Yükle'), None)
+if button is None: fail('Yükle düğmesi yok')
+x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
+adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(2); shot('21-iniyor')
 wait('Sesli kitap indirildi', 90); shot('22-indi'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
 tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); back()
 print('BASARILI')
