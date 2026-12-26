@@ -68,7 +68,7 @@ wait('Kitap Ekle', 90); shot('1-kitaplar')
 tap('Tekrar'); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
 tap('fond'); wait('Biliyorum'); shot('3-sozluk')
-tap('Kaydet'); tap('yellow renk'); back()
+tap('Kaydet'); swipe_up(); swipe_up(); tap('yellow renk'); back()
 tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
 # Sanal cihazda ses motoru olmayabilir: ya okuma başlamalı ya da uyarı çıkmalı
 tap('Sesli oku'); time.sleep(4); shot('10-sesli')
