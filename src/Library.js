@@ -2,11 +2,15 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AudioModal from './AudioModal';
 import Cover from './Cover';
-import { SCENES } from './card/styles';
+import { COLORS, SCENES } from './card/styles';
 import { difficultyLabel } from './unknown';
 import { streak } from './stats';
 import { day } from './srs';
 import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } from './ui';
+
+// Seçili tasarıma her dokunuşta sıradaki zamana geçilir: gündüz → gün batımı → gece
+const TIMES = COLORS.scene.map(([name, time]) => ({ name, time }));
+const nextTime = (time) => TIMES[(TIMES.findIndex((x) => x.time === time) + 1) % TIMES.length].time;
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
@@ -110,16 +114,25 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
             </View>
           </View>
           {designs && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {[[undefined, 'Varsayılan'], ...SCENES].map(([id, label]) => (
-                <Pressable key={label} accessibilityLabel={`Tasarım: ${label}`} onPress={() => onUpdate(edited.id, { design: id })} style={{ alignItems: 'center', gap: 4, width: 72 }}>
-                  <View style={{ padding: 3, borderRadius: 10, borderWidth: 2, borderColor: edited.design === id ? t.accent : 'transparent' }}>
-                    <Cover book={{ ...edited, design: id }} width={60} />
-                  </View>
-                  <Text numberOfLines={1} style={{ color: t.sub, fontSize: 11 }}>{label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <>
+              <Text style={{ color: t.sub, fontSize: 12 }}>İpucu: seçili manzaraya tekrar dokunarak gündüz, gün batımı ve gece arasında geçiş yapabilirsin.</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                {[[undefined, 'Varsayılan'], ...SCENES].map(([id, label]) => {
+                  const chosen = edited.design === id;
+                  const time = (chosen && edited.designTime) || 'dusk';
+                  return (
+                    <Pressable key={label} accessibilityLabel={`Tasarım: ${label}`} style={{ alignItems: 'center', gap: 4, width: 72 }}
+                      onPress={() => onUpdate(edited.id, { design: id, designTime: chosen && id ? nextTime(time) : 'dusk' })}>
+                      <View style={{ padding: 3, borderRadius: 10, borderWidth: 2, borderColor: chosen ? t.accent : 'transparent' }}>
+                        <Cover book={{ ...edited, design: id, designTime: time }} width={60} />
+                      </View>
+                      <Text numberOfLines={1} style={{ color: t.sub, fontSize: 11 }}>{label}</Text>
+                      {chosen && !!id && <Text style={{ color: t.accent, fontSize: 11, fontWeight: '700' }}>{TIMES.find((x) => x.time === time).name}</Text>}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </>
           )}
           <Choice t={t} label="Raf" icon="bookmark" value={edited.status || 'todo'} options={STATUSES} onChange={(status) => onUpdate(edited.id, { status })} />
           <Label t={t} icon="tag">Kategori (ör. roman, polisiye)</Label>

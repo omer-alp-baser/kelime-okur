@@ -18,7 +18,7 @@ export default function Cover({ book, width = 54 }) {
     const fontSize = Math.max(6, Math.min(width / 7, (width - 16) / (longest * 0.62)));
     return (
       <View style={[size, { overflow: 'hidden' }]}>
-        <Art style="cover" scene={book.design} time="dusk" height={360 * 1.45} />
+        <Art style="cover" scene={book.design} time={book.designTime || 'dusk'} height={360 * 1.45} />
         <View style={{ marginTop: size.height * 0.2, marginLeft: 6, marginRight: 3, padding: 3, borderRadius: 4, backgroundColor: 'rgba(20,16,30,0.68)' }}>
           <Text numberOfLines={3} style={{ color: '#FFFFFF', fontFamily: SERIF, fontSize, textAlign: 'center', fontWeight: '700' }}>{book.title}</Text>
         </View>

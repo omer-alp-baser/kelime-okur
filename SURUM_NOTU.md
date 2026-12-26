@@ -1,6 +1,4 @@
-Manzara ve defter düzeltmeleri
+Kapak tasarımlarında gündüz ve gece
 
-Düzeltmeler
-• Yel değirmenleri artık buğday tarlasının üstünde duruyor
-• Eski Londra: köprü düzleşti, korkuluk belirginleşti, sokak lambaları köprünün üstünde
-• Defter kartında yazı, her boyutta çizgilerin üstüne oturuyor
+Yenilikler
+• Kapak tasarımlarında seçili manzaraya tekrar dokunarak gündüz, gün batımı ve gece görünümü arasında geçiş yapabilirsin
