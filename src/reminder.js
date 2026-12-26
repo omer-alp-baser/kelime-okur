@@ -19,7 +19,7 @@ export async function schedule(remind, saved) {
   for (let i = 0; i < 14; i++) {
     const date = new Date();
     date.setDate(date.getDate() + i);
-    date.setHours(remind.hour, 0, 0, 0);
+    date.setHours(remind.hour, remind.minute || 0, 0, 0);
     const due = saved.filter((c) => isDue(c, day(i))).length;
     if (!due || date <= new Date()) continue;
     await Notifications.scheduleNotificationAsync({

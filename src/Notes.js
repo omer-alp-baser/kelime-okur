@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
-import { shareImage, shareNotes, shareText } from './export';
+import CardStudio from './card/CardStudio';
+import { shareNotes, shareText } from './export';
 import { highlightColor } from './theme';
-import { Button, Card, Empty, Sheet } from './ui';
+import { Button, Card, Empty } from './ui';
 
 export default function Notes({ t, prefs, notes, onRemove }) {
   const [quote, setQuote] = useState(null);
-  const card = useRef(null);
   const attempt = async (job) => { try { await job(); } catch { Alert.alert('Paylaşılamadı'); } };
 
   return (
@@ -31,17 +30,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
           </View>
         </Card>
       ))}
-      {quote && (
-        <Sheet t={t} prefs={{ ...prefs, filter: 0, dim: 0 }} onClose={() => setQuote(null)}>
-          <View ref={card} collapsable={false} style={{ backgroundColor: '#F4ECD8', padding: 28, borderRadius: 4, gap: 16 }}>
-            <Text style={{ color: '#4B3B28', fontSize: 21, lineHeight: 32, fontFamily: 'serif' }}>“{quote.sentence}”</Text>
-            <Text style={{ color: '#8A765B' }}>— {quote.bookTitle}</Text>
-            {!!quote.note && <Text style={{ color: '#4B3B28', fontStyle: 'italic' }}>{quote.note}</Text>}
-            <Text style={{ color: '#0F6E56', fontWeight: '700', textAlign: 'right' }}>Kelime Okur</Text>
-          </View>
-          <Button t={t} icon="share-2" label="Görseli paylaş" onPress={() => attempt(async () => shareImage(await captureRef(card, { format: 'png', quality: 1 })))} />
-        </Sheet>
-      )}
+      {quote && <CardStudio t={t} prefs={prefs} quote={quote} onClose={() => setQuote(null)} />}
     </ScrollView>
   );
 }

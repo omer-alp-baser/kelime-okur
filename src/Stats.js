@@ -1,9 +1,17 @@
+import { useState } from 'react';
 import { Alert, Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NightFilter from './NightFilter';
 import { EMPTY_DAY, streak, totals, week } from './stats';
 import { day } from './srs';
-import { Card, Choice, IconButton, Label, Title } from './ui';
+import Wheel from './Wheel';
+import { Button, Card, Choice, IconButton, Label, Sheet, Title } from './ui';
+
+const GOALS = [5, 10, 20, 30, 60];
+const HOURS = [9, 13, 19];
+const range = (n, step = 1) => Array.from({ length: n }, (_, i) => i * step);
+const two = (n) => String(n).padStart(2, '0');
+const duration = (m) => [m >= 60 && `${Math.floor(m / 60)} sa`, (m % 60 || m < 60) && `${m % 60} dk`].filter(Boolean).join(' ');
 
 const DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
@@ -21,8 +29,19 @@ export default function Stats({ t, prefs, stats, learned, onChange, onRemind, on
       <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center' }}>{label}</Text>
     </Card>
   );
+  const [picker, setPicker] = useState(null); // { kind: 'time' | 'goal', hour, minute }
+  const at = { hour: 19, minute: 0, ...prefs.remind };
+  const preset = at.minute === 0 && HOURS.includes(at.hour);
+  const custom = !GOALS.includes(goal);
+  const set = (change) => setPicker((p) => ({ ...p, ...change }));
+  const confirm = () => {
+    const { kind, hour, minute } = picker;
+    setPicker(null);
+    if (kind === 'time') remind({ hour, minute });
+    else onChange({ goal: Math.max(5, hour * 60 + minute) });
+  };
   const remind = async (change) => {
-    const value = { on: false, hour: 19, ...prefs.remind, ...change };
+    const value = { on: false, hour: 19, minute: 0, ...prefs.remind, ...change };
     if (!(await onRemind(value))) Alert.alert('Bildirim izni yok', 'Telefon ayarlarından Kelime Okur için bildirimlere izin ver.');
   };
 
@@ -62,15 +81,31 @@ export default function Stats({ t, prefs, stats, learned, onChange, onRemind, on
             {number(learned, 'Öğrenilen ve bilinen kelime')}
             {number(all.reviews, 'Toplam tekrar')}
           </View>
-          <Choice t={t} label="Günlük hedef (dakika)" icon="target" value={goal} options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} onChange={(v) => onChange({ goal: v })} />
+          <Choice t={t} label="Günlük hedef" icon="target" value={custom ? '+' : goal}
+            options={[[5, '5'], [10, '10'], [20, '20'], [30, '30'], [60, '1 saat'], ['+', custom ? `+ ${duration(goal)}` : '+']]}
+            onChange={(v) => (v === '+' ? setPicker({ kind: 'goal', hour: Math.floor(goal / 60), minute: (Math.round(goal / 5) * 5) % 60 }) : onChange({ goal: v }))} />
           <Choice t={t} label="Günlük hatırlatma" icon="bell" value={!!prefs.remind?.on} options={[[false, 'Kapalı'], [true, 'Açık']]} onChange={(on) => remind({ on })} />
           {!!prefs.remind?.on && (
             <>
-              <Choice t={t} label="Saat" icon="clock" value={prefs.remind.hour} options={[[9, '09:00'], [13, '13:00'], [19, '19:00'], [21, '21:00']]} onChange={(hour) => remind({ hour })} />
+              <Choice t={t} label="Saat" icon="clock" value={preset ? at.hour : 'own'}
+                options={[[9, '09:00'], [13, '13:00'], [19, '19:00'], ['own', preset ? 'Kendin seç' : `${two(at.hour)}:${two(at.minute)}`]]}
+                onChange={(v) => (v === 'own' ? setPicker({ kind: 'time', hour: at.hour, minute: at.minute }) : remind({ hour: v, minute: 0 }))} />
               <Text style={{ color: t.sub }}>Her gün bu saatte, bekleyen kartın varsa bildirim gelir. Telefon pil tasarrufu için birkaç dakika geciktirebilir.</Text>
             </>
           )}
         </ScrollView>
+        {picker && (
+          <Sheet t={t} prefs={prefs} title={picker.kind === 'time' ? 'Hatırlatma saati' : 'Günlük hedefin'} onClose={() => setPicker(null)}>
+            <Wheel t={t} columns={picker.kind === 'time' ? [
+              { name: 'saat', pad: true, values: range(24), value: picker.hour, onChange: (hour) => set({ hour }) },
+              { name: 'dakika', pad: true, values: range(60), value: picker.minute, onChange: (minute) => set({ minute }) },
+            ] : [
+              { name: 'saat', values: range(9), value: picker.hour, onChange: (hour) => set({ hour }) },
+              { name: 'dakika', pad: true, values: range(12, 5), value: picker.minute, onChange: (minute) => set({ minute }) },
+            ]} />
+            <Button t={t} icon="check" label="Tamam" onPress={confirm} />
+          </Sheet>
+        )}
       </View>
       <NightFilter level={prefs.filter} dim={prefs.dim} />
     </Modal>

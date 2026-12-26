@@ -249,7 +249,7 @@ export default function App() {
 
   const note = book && selection ? notes.find((n) => n.bookId === book.id && n.p === selection.paragraph && n.sentence === selection.sentence) : null;
   const saveNote = (color, text) => {
-    const entry = { id: note?.id || String(Date.now()), bookId: book.id, bookTitle: book.title, p: selection.paragraph, sentence: selection.sentence, color, note: text };
+    const entry = { id: note?.id || String(Date.now()), bookId: book.id, bookTitle: book.title, p: selection.paragraph, sentence: selection.sentence, color, note: text, lang: selection.lang || 'en' };
     setNotes((list) => [entry, ...list.filter((n) => n.id !== entry.id)]);
   };
   const removeNote = (id) => setNotes((list) => list.filter((n) => n.id !== id));

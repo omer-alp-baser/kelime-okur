@@ -68,7 +68,7 @@ wait('Kitap Ekle', 90); shot('1-kitaplar')
 tap('Tekrar'); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
 tap('fond'); wait('Biliyorum'); shot('3-sozluk')
-tap('Kaydet'); back()
+tap('Kaydet'); tap('yellow renk'); back()
 tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
 # Sanal cihazda ses motoru olmayabilir: ya okuma başlamalı ya da uyarı çıkmalı
 tap('Sesli oku'); time.sleep(4); shot('10-sesli')
@@ -87,7 +87,16 @@ def reveal_up(text):
     for _ in range(6):
         if find(text): return
         swipe_up()
-reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün'); back(); wait('Kitap Ekle')
+reveal_up('Kendin seç')
+# Kaydırmalı seçiciler: hedef ve hatırlatma saati
+tap('+'); wait('Tamam'); shot('14-hedef'); tap('Tamam')
+reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün')
+reveal_up('Kendin seç'); tap('Kendin seç'); wait('Tamam'); shot('15-saat'); tap('Tamam'); back(); wait('Kitap Ekle')
+# Alıntı kartı: biçimler ve galeriye PNG kaydı
+tap('Notlar'); tap('Kart'); wait('PNG olarak kaydet'); shot('16-kart')
+for style in ['Cam', 'Post-it', 'Defter', 'Manzara']:
+    reveal_up(style); tap(style); shot('17-' + style)
+reveal_up('PNG olarak kaydet'); tap('PNG olarak kaydet'); wait('Galeriye kaydedildi', 60); tap('OK'); back(); tap('Kitaplar'); wait('Kitap Ekle')
 
 # Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
 def reveal_down(text):

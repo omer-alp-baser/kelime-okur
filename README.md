@@ -16,6 +16,7 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 - 🇯🇵 Japonca: dokununca kelime, okunuş ve kanji bilgisi, JLPT (N5–N1) seviyesi ve kitap analizi
 - 🇩🇪 🇫🇷 🇪🇸 Almanca, Fransızca, İspanyolca: Türkçe sözlük, kök biçim, kalıplar, tahmini seviye ve o dilde kitap arama
 - 🌙 Gece modu ve göz filtresiyle rahat oku
+- ✨ Alıntı kartları: beş biçim, renkler, dile göre manzaralar; PNG olarak galeriye kaydet
 - 🗣️ Sayfayı sesli oku; okunan cümle renklenir, sayfalar kendiliğinden çevrilir
 - 🃏 Okumadan önce kitaptaki sık geçen 20 kelimeyi çalış
 - 🎯 Çoktan seçmeli, dinle-yaz ve boşluk doldurma oyunları
