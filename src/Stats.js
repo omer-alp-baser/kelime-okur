@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Modal, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, ScrollView, Text, View, Platform } from 'react-native';
+import { pinWidget } from './widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NightFilter from './NightFilter';
 import { EMPTY_DAY, streak, totals, week } from './stats';
@@ -60,6 +61,7 @@ export default function Stats({ t, prefs, stats, learned, onReport, onChange, on
             </View>
           </Card>
           <Button t={t} icon="award" label="Aylık okuma karnesi" onPress={onReport} />
+          {Platform.OS === 'android' && <Button t={t} ghost icon="layout" label="Widget'ı ana ekrana ekle" onPress={() => { if (!pinWidget()) Alert.alert('Widget', 'Ana ekranda boş bir yere basılı tutup Widget\'lar listesinden Kelime Okur\'u seç.'); }} />}
           <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={prefs.level} options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v) => [v, v])} onChange={(level) => onChange({ level })} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {number(streak(stats), 'Gün üst üste')}

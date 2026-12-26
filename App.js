@@ -322,7 +322,7 @@ export default function App() {
   };
 
   // Ana ekran widget'ı güncel tutulur
-  useEffect(() => { if (ready) updateWidget(saved, stats); }, [ready, saved, stats]);
+  useEffect(() => { if (ready) updateWidget(saved, stats, prefs.goal); }, [ready, saved, stats, prefs.goal]);
   const [showReport, setShowReport] = useState(false);
 
   const without = (list, entry) => list.filter((x) => !sameWord(x, entry));

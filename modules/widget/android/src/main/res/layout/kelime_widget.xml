@@ -4,10 +4,35 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:background="@drawable/kelime_widget_bg"
-  android:gravity="center_vertical"
   android:orientation="vertical"
   android:padding="14dp">
-  <TextView android:id="@+id/kelime_streak" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#CDE9DE" android:textSize="12sp" />
-  <TextView android:id="@+id/kelime_word" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Kelime Okur" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
-  <TextView android:id="@+id/kelime_meaning" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:text="Uygulamayı bir kez aç" android:textColor="#FFFFFF" android:textSize="14sp" />
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="30dp" android:background="@drawable/kelime_pill" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="12dp">
+      <ImageView android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="5dp" android:src="@drawable/kelime_flame" android:importantForAccessibility="no" />
+      <TextView android:id="@+id/kelime_streak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/kelime_logo" android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginEnd="8dp" android:maxLines="1" android:text="Kelime Okur" android:textColor="#EBDDB4" android:textSize="12sp" android:textStyle="bold" />
+    <ImageView android:id="@+id/kelime_speak" android:layout_width="36dp" android:layout_height="36dp" android:padding="9dp" android:background="@drawable/kelime_round" android:src="@drawable/kelime_speaker" android:contentDescription="Kelimeyi dinle" />
+  </LinearLayout>
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+      <TextView android:id="@+id/kelime_word" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="0" android:maxWidth="230dp" android:fontFamily="serif" android:textStyle="bold" android:textColor="#F7F3EC" android:textSize="30sp" android:text="Kelime Okur" />
+      <TextView android:id="@+id/kelime_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginStart="10dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="3dp" android:paddingBottom="3dp" android:background="@drawable/kelime_pill" android:textColor="#B9D3C8" android:textSize="11sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/kelime_meaning" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="2dp" android:textColor="#FFFFFF" android:textSize="14sp" android:text="Uygulamayı bir kez aç" />
+    <TextView android:id="@+id/kelime_sentence" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" android:textColor="#B9CFC6" android:textSize="12sp" android:textStyle="italic" />
+  </LinearLayout>
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:orientation="horizontal">
+    <LinearLayout android:id="@+id/kelime_goal" android:layout_width="150dp" android:layout_height="wrap_content" android:orientation="vertical">
+      <ProgressBar android:id="@+id/kelime_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:progressDrawable="@drawable/kelime_progress" />
+      <TextView android:id="@+id/kelime_minutes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="4dp" android:textColor="#9DBBAF" android:textSize="11sp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+    <ImageView android:id="@+id/kelime_next" android:layout_width="36dp" android:layout_height="36dp" android:padding="9dp" android:background="@drawable/kelime_round" android:src="@drawable/kelime_arrow" android:contentDescription="Sonraki kelime" />
+  </LinearLayout>
 </LinearLayout>

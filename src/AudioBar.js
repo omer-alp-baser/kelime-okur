@@ -1,6 +1,8 @@
 // İndirilen sesli kitabın oynatıcısı; ekran kapalıyken ve kilit ekranından da çalışır
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import Cover from './Cover';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import { clock } from './librivox';
 import { audioUri } from './storage';
@@ -13,15 +15,16 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
   const [sources] = useState(() => sections.map((_, i) => ({ uri: audioUri(book.id, i) })));
   const player = useAudioPlaylist({ sources });
   const status = useAudioPlaylistStatus(player);
-  const [rate, setRate] = useState(1);
   const [sleep, setSleep] = useState(0); // 0 | dakika | 'end'
   const [open, setOpen] = useState(false);
   const position = useRef(from);
   const saved = useRef(from.time);
   const timer = useRef({ sleep: 0, until: 0 });
   const started = useRef(false);
+  const art = useRef(null);
+  const artwork = useRef(null); // kilit ekranındaki kapak resmi
 
-  const about = (index) => ({ title: sections[index].title, artist: book.title, albumTitle: 'Kelime Okur' });
+  const about = (index) => ({ title: sections[index].title, artist: book.title, albumTitle: 'Kelime Okur', ...(artwork.current && { artworkUrl: artwork.current }) });
   useEffect(() => {
     let gone = false;
     // Arka planda çalma ve kilit ekranı düğmeleri için
@@ -29,9 +32,15 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
       if (gone) return;
       player.skipTo(from.index);
       if (from.time > 0) player.seekTo(from.time);
-      player.setActiveForLockScreen?.(true, about(from.index), { showSeekForward: true, showSeekBackward: true });
+      player.setActiveForLockScreen?.(true, about(from.index), { showSeekForward: true, showSeekBackward: true, seekForwardIntervalSeconds: 15, seekBackwardIntervalSeconds: 15 });
       player.play();
       started.current = true;
+      // Kapak çizildikten sonra resmi alınır
+      setTimeout(() => captureRef(art, { format: 'png', result: 'tmpfile' }).then((uri) => {
+        if (gone) return;
+        artwork.current = uri.startsWith('file:') ? uri : `file://${uri}`;
+        player.updateLockScreenMetadata?.(about(position.current.index));
+      }).catch(() => {}), 800);
     });
     // Arka planda zamanlayıcılar durduğu için her şey oynatıcının bildirimleriyle yapılır
     const listener = player.addListener('playlistStatusUpdate', (s) => {
@@ -57,11 +66,19 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
     setOpen(false);
   };
   const go = (index) => { timer.current.sleep === 'end' && choose(0); player.skipTo(index); player.play(); };
-  const speed = (value) => { setRate(value); player.playbackRate = value; };
+  // Hız kilit ekranından da değişebildiği için oynatıcıdan okunur
+  const rate = Math.round((status.playbackRate || 1) * 100) / 100;
+  const speed = (value) => { player.playbackRate = value; };
   const seek = (by) => player.seekTo(Math.max(0, status.currentTime + by));
   const index = status.currentIndex || 0;
   return (
     <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}>
+      {/* Kilit ekranı için ekran dışında çizilen kare kapak */}
+      <View style={{ position: 'absolute', left: -2000, top: 0 }} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <View ref={art} collapsable={false} style={{ width: 300, height: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: '#14201C' }}>
+          <Cover book={book} width={200} />
+        </View>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <IconButton t={t} size={36} icon="skip-back" name="Önceki bölüm" disabled={index === 0} onPress={() => go(index - 1)} />
         <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: t.sub }}>{index + 1}/{sections.length} · {sections[index].title}</Text>

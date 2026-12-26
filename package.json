@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "expo start",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "postinstall": "node scripts/patch-expo-audio.js"
   },
   "dependencies": {
     "@expo-google-fonts/caveat": "^0.4.2",
@@ -37,6 +38,13 @@
   "devDependencies": {
     "pdfjs-dist": "^3.11.174",
     "wordnet-db": "^3.1.14"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": ["expo-audio"]
+      }
+    }
   },
   "author": "Ömer Alp Başer"
 }
