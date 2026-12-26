@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -33,6 +33,11 @@ import { guessTitle, isJunk } from './src/title';
 import { addActivity, mergeStats } from './src/stats';
 import { askPermission, schedule } from './src/reminder';
 import Stats from './src/Stats';
+import { findRecording } from './src/librivox';
+import { isJapanese } from './src/ja/segment';
+import { detectLanguage } from './src/eu/core';
+
+const languageOf = (paragraphs) => (isJapanese(paragraphs) ? 'ja' : detectLanguage(paragraphs));
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -92,7 +97,7 @@ export default function App() {
     }
   };
 
-  const addBook = async (fileName, raw, meta = '', cover = null) => {
+  const addBook = async (fileName, raw, meta = '', cover = null, gid = null) => {
     const paragraphs = raw.map(tidy).filter(Boolean);
     if (!paragraphs.length) throw new Error('Kitapta okunabilir metin yok (taranmış sayfalar desteklenmez)');
     const id = String(Date.now());
@@ -100,7 +105,7 @@ export default function App() {
     const title = guessTitle(paragraphs, fileName, meta);
     // Kapak kaydedilemezse kitap yine eklenir
     const image = cover ? await store.saveCover(id, cover.bytes, cover.ext).catch(() => null) : null;
-    setBooks((b) => [{ id, title, status: 'todo', ...(image && { cover: image }) }, ...b]);
+    setBooks((b) => [{ id, title, status: 'todo', lang: languageOf(paragraphs), ...(gid && { gid }), ...(image && { cover: image }) }, ...b]);
   };
 
   // Yükleniyor penceresi ekrana çizilsin diye ağır işten önce kısa süre beklenir
@@ -163,7 +168,7 @@ export default function App() {
       const image = await fetchWithTimeout(`https://www.gutenberg.org/cache/epub/${r.id}/pg${r.id}.cover.medium.jpg`, 15000, 'arrayBuffer');
       cover = { bytes: new Uint8Array(image), ext: 'jpg' };
     } catch { /* kapağı olmayan kitaba renkli kapak çizilir */ }
-    await addBook(r.title, parseText(text), r.title, cover);
+    await addBook(r.title, parseText(text), r.title, cover, r.id);
     Alert.alert('Eklendi', r.title);
   });
 
@@ -172,7 +177,7 @@ export default function App() {
     await show('Yedek hazırlanıyor…');
     const full = [];
     for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
-    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
+    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, audioReady, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
   }, 'Yedek alınamadı');
 
@@ -212,7 +217,7 @@ export default function App() {
 
   const remove = (b) => Alert.alert('Kitap silinsin mi?', b.title, [
     { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); await store.deleteCover(b.cover); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
+    { text: 'Sil', style: 'destructive', onPress: async () => { await store.deleteBook(b.id); await store.deleteCover(b.cover); await store.deleteAudio(b.id); setBooks((x) => x.filter((y) => y.id !== b.id)); } },
   ]);
 
   const setCover = async (b, cover) => {
@@ -226,6 +231,45 @@ export default function App() {
     const ext = asset.name.match(/\.(jpe?g|png|webp|gif)$/i)?.[1].toLowerCase() || 'jpg';
     await setCover(b, await store.saveCover(b.id, new Uint8Array(await store.readBytes(asset)), ext));
   }, 'Kapak eklenemedi');
+
+  // Sesli kitabı olan kitaplar arka planda aranır; bağlantı yoksa sonraki açılışta yine denenir
+  const searched = useRef(new Set());
+  useEffect(() => {
+    if (!ready) return;
+    (async () => {
+      for (const b of books.filter((x) => x.audio === undefined && !searched.current.has(x.id))) {
+        searched.current.add(b.id);
+        try {
+          const lang = prefs.langs?.[b.id] || b.lang || languageOf(await store.loadBook(b.id));
+          updateBook(b.id, { lang });
+          updateBook(b.id, { audio: (await findRecording({ title: b.title, gid: b.gid, lang })) || false });
+        } catch { /* çevrimdışı */ }
+      }
+    })();
+  }, [ready, books.length]);
+
+  const [audioJob, setAudioJob] = useState(null); // { id, done, total }
+  const cancelled = useRef(false);
+  const downloadAudio = async (b) => {
+    const { sections } = b.audio;
+    cancelled.current = false;
+    try {
+      for (let i = 0; i < sections.length && !cancelled.current; i++) {
+        setAudioJob({ id: b.id, done: i, total: sections.length });
+        await store.saveAudio(b.id, i, sections[i].url);
+      }
+      if (cancelled.current) await store.deleteAudio(b.id);
+      else updateBook(b.id, { audioReady: true, voice: 'book', audioAt: null });
+    } catch {
+      await store.deleteAudio(b.id);
+      Alert.alert('Sesli kitap indirilemedi', 'İnternet bağlantını ve boş alanı kontrol edip tekrar dene.');
+    }
+    setAudioJob(null);
+  };
+  const removeAudio = async (b) => {
+    await store.deleteAudio(b.id);
+    updateBook(b.id, { audioReady: false, audioAt: null });
+  };
 
   const without = (list, entry) => list.filter((x) => !sameWord(x, entry));
   // Bir kelime ya öğreniliyordur ya da biliniyordur
@@ -265,6 +309,7 @@ export default function App() {
             bookmarks={bookmarks[book.id] || []} onBookmarks={(list) => setBookmarks((m) => ({ ...m, [book.id]: list }))}
             position={prefs.pos[book.id] || 0} onPosition={(p) => setPrefs((x) => ({ ...x, pos: { ...x.pos, [book.id]: p } }))}
             onProgress={(progress) => updateBook(book.id, { progress })}
+            onBook={(change) => { updateBook(book.id, change); setBook((x) => x && { ...x, ...change }); }}
             onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown}
             onWord={setSelection} onBack={() => setBook(null)} />
         ) : discover ? (
@@ -275,13 +320,14 @@ export default function App() {
               {tab === 'library' ? (
                 <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
                   onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook}
-                  stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)} />
+                  stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)}
+                  download={audioJob} onDownloadAudio={downloadAudio} onCancelAudio={() => { cancelled.current = true; }} onDeleteAudio={removeAudio} />
               ) : tab === 'review' ? (
                 <Review t={t} saved={saved} onReview={answer} />
               ) : tab === 'words' ? (
                 <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
               ) : (
-                <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
+                <Notes t={t} prefs={prefs} notes={notes} books={books} onScene={updateBook} onRemove={removeNote} />
               )}
             </View>
             <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card }}>

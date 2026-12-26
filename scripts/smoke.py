@@ -96,7 +96,9 @@ reveal_up('Kendin seç'); tap('Kendin seç'); wait('Tamam'); shot('15-saat'); ta
 tap('Notlar'); tap('Kart'); wait('Alıntı kartı'); shot('16-kart')
 for style in ['Cam', 'Post-it', 'Defter', 'Manzara']:
     reveal_up(style); tap(style); shot('17-' + style)
-reveal_up('PNG olarak kaydet'); tap('PNG olarak kaydet'); wait('Galeriye kaydedildi', 60); tap('OK'); back(); tap('Kitaplar'); wait('Kitap Ekle')
+for shape in ['Kare', 'Hikâye']:
+    reveal_up(shape); tap(shape); shot('18-' + shape)
+reveal_up('PNG olarak kaydet'); tap('PNG olarak kaydet'); wait('Galeriye kaydedildi', 60); shot('19-kaydedildi'); tap('Tamam'); back(); tap('Kitaplar'); wait('Kitap Ekle')
 
 # Japonca: örnek hikâyede bir kelimeye dokun, JLPT analizini aç
 def reveal_down(text):

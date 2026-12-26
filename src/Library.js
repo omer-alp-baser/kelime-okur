@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import AudioModal from './AudioModal';
 import Cover from './Cover';
 import { streak } from './stats';
 import { day } from './srs';
@@ -7,11 +8,13 @@ import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } fr
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover }) {
+export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, download, onDownloadAudio, onCancelAudio, onDeleteAudio }) {
   const [shelf, setShelf] = useState('all');
   const [editing, setEditing] = useState(null);
   const [tag, setTag] = useState('');
   const [name, setName] = useState('');
+  const [listening, setListening] = useState(null);
+  const audible = books.find((b) => b.id === listening && b.audio);
   const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
 
   const tags = [...new Set(books.map((b) => b.tag).filter(Boolean))];
@@ -22,13 +25,16 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
   const book = (b) => {
     const own = !b.id.startsWith('sample');
     const percent = Math.round((b.progress || 0) * 100);
-    const meta = own ? [STATUSES.find(([v]) => v === (b.status || 'todo'))[1], b.tag, percent > 0 && `%${percent} okundu`].filter(Boolean).join(' • ') : 'Örnek hikâye';
+    const meta = own ? [download?.id === b.id && `Ses iniyor ${download.done}/${download.total}`, STATUSES.find(([v]) => v === (b.status || 'todo'))[1], b.tag, percent > 0 && `%${percent} okundu`].filter(Boolean).join(' • ') : 'Örnek hikâye';
     return (
       <Pressable key={b.id} onPress={() => onOpen(b)}>
         <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Cover book={b} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text numberOfLines={2} style={{ color: t.text, fontSize: 17, fontFamily: SERIF, fontWeight: '600' }}>{b.title}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text numberOfLines={2} style={{ flexShrink: 1, color: t.text, fontSize: 17, fontFamily: SERIF, fontWeight: '600' }}>{b.title}</Text>
+              {!!b.audio && <IconButton t={t} size={32} icon="headphones" name={`${b.title} sesli kitap`} active={!!b.audioReady} onPress={() => setListening(b.id)} />}
+            </View>
             <Text style={{ color: t.sub, fontSize: 13 }}>{meta}</Text>
             {percent > 0 && (
               <View style={{ height: 4, borderRadius: 2, backgroundColor: t.line }}>
@@ -81,6 +87,11 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
         {shelf === 'all' && samples.map(book)}
         <Text style={{ textAlign: 'center', color: t.sub, marginTop: 8 }}>Yapımcı: Ömer Alp Başer</Text>
       </ScrollView>
+
+      {audible && (
+        <AudioModal t={t} book={audible} download={download} onDownload={() => onDownloadAudio(audible)} onCancel={onCancelAudio}
+          onDelete={() => onDeleteAudio(audible)} onVoice={(voice) => onUpdate(audible.id, { voice })} onClose={() => setListening(null)} />
+      )}
 
       {edited && (
         <Sheet t={t} prefs={prefs} title={edited.title} onClose={() => setEditing(null)}>

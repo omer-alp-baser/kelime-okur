@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindowDimensions, Pressable } from 'react-native';
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
+import AudioBar from './AudioBar';
 import { analyze } from './dict';
 import { analyzeJa, segmentJa } from './ja';
 import { isJapanese, JLPT } from './ja/segment';
@@ -61,14 +62,14 @@ const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, kno
   );
 });
 
-export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow }) {
+export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow, onBook }) {
   const { width, height } = useWindowDimensions();
   const paged = prefs.mode === 'page';
-  const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book]);
+  const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book.paragraphs]);
   const lang = prefs.langs?.[book.id] || detected;
   const japanese = lang === 'ja';
   const capacity = paged ? capacityFor(width, height, prefs, japanese) : japanese ? 700 : 1800;
-  const pages = useMemo(() => layoutPages(book.paragraphs, capacity), [book, capacity]);
+  const pages = useMemo(() => layoutPages(book.paragraphs, capacity), [book.paragraphs, capacity]);
   const anchor = useRef(position);
   const [page, setPage] = useState(() => pageOf(pages, position));
   const [start, setStart] = useState(null); // çoklu seçimin ilk kelimesi
@@ -138,12 +139,14 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       } });
     return () => { session.current++; Speech.stop(); };
   }, [reading, rate]);
+  const [listening, setListening] = useState(false); // indirilen sesli kitap çalıyor
+  const human = !!book.audioReady && book.voice !== 'tts';
   const hush = () => setReading(null);
 
   // Okuma süresi: son iki dakikada sayfaya dokunulduysa ya da sesli okunuyorsa sayılır
   const touched = useRef(Date.now());
   const speaking = useRef(false);
-  speaking.current = !!reading;
+  speaking.current = !!reading || listening;
   useEffect(() => {
     const timer = setInterval(() => {
       if (AppState.currentState === 'active' && (speaking.current || Date.now() - touched.current < 120000)) onActivity?.({ seconds: 15 });
@@ -193,7 +196,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     const timer = setTimeout(() => setStats(japanese ? analyzeJa(book.paragraphs) : EU.includes(lang) ? analyzeBookEu(lang, book.paragraphs) : analyze(book.paragraphs)), 120);
     return () => clearTimeout(timer);
   }, [panel, lang]);
-  const contents = useMemo(() => chapters(book.paragraphs), [book]);
+  const contents = useMemo(() => chapters(book.paragraphs), [book.paragraphs]);
   const results = panel === 'search' ? searchBook(book.paragraphs, query) : [];
   const row = (key, text, onPress, extra) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -238,6 +241,9 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           ? <ScrollView style={{ width }} contentContainerStyle={{ padding: prefs.margin }}>{content(item)}</ScrollView>
           : <View style={{ paddingHorizontal: prefs.margin, paddingTop: 6 }}>{content(item)}</View>)}
       />
+      {listening && human && (
+        <AudioBar t={t} book={book} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(false); onBook({ voice: 'tts' }); }} />
+      )}
       {reading && (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: 6 }}>
           {[[0.7, 'Yavaş'], [1, 'Normal'], [1.25, 'Hızlı']].map(([v, name]) => <Button key={v} t={t} small ghost={rate !== v} label={name} onPress={() => setRate(v)} />)}
@@ -251,7 +257,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           </View>
           <Text style={{ color: t.sub, fontSize: 13 }}>{current + 1} / {pages.length}</Text>
         </View>
-        <IconButton t={t} icon={reading ? 'pause' : 'play'} name={reading ? 'Durdur' : 'Sesli oku'} active={!!reading} onPress={() => (reading ? hush() : setReading({ page: current, index: 0 }))} />
+        <IconButton t={t} icon={reading || listening ? 'pause' : 'play'} name={reading || listening ? 'Durdur' : 'Sesli oku'} active={!!reading || listening}
+          onPress={() => (human ? setListening(!listening) : reading ? hush() : setReading({ page: current, index: 0 }))} />
         <IconButton t={t} icon="chevron-right" name="Sonraki" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
       </View>
 

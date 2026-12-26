@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 export async function load(key, fallback) {
   const v = await AsyncStorage.getItem(key);
@@ -38,3 +38,14 @@ export async function deleteCover(name) {
 export const readText = (asset) => new File(asset.uri).text();
 export const readBytes = async (asset) => new File(asset.uri).arrayBuffer();
 export const readBase64 = async (asset) => new File(asset.uri).base64();
+
+// İndirilen sesli kitap bölümleri
+const audioDir = (id) => new Directory(Paths.document, `audio-${id}`);
+export async function saveAudio(id, index, url) {
+  audioDir(id).create({ idempotent: true });
+  await File.downloadFileAsync(url, new File(audioDir(id), `${index}.mp3`), { idempotent: true });
+}
+export const audioUri = (id, index) => new File(audioDir(id), `${index}.mp3`).uri;
+export async function deleteAudio(id) {
+  if (audioDir(id).exists) audioDir(id).delete();
+}

@@ -5,7 +5,7 @@ import { shareNotes, shareText } from './export';
 import { highlightColor } from './theme';
 import { Button, Card, Empty } from './ui';
 
-export default function Notes({ t, prefs, notes, onRemove }) {
+export default function Notes({ t, prefs, notes, books, onScene, onRemove }) {
   const [quote, setQuote] = useState(null);
   const attempt = async (job) => { try { await job(); } catch { Alert.alert('Paylaşılamadı'); } };
 
@@ -30,7 +30,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
           </View>
         </Card>
       ))}
-      {quote && <CardStudio t={t} prefs={prefs} quote={quote} onClose={() => setQuote(null)} />}
+      {quote && <CardStudio t={t} prefs={prefs} quote={quote} book={books.find((b) => b.id === quote.bookId)} onScene={(change) => onScene(quote.bookId, change)} onClose={() => setQuote(null)} />}
     </ScrollView>
   );
 }

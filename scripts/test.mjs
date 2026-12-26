@@ -195,3 +195,15 @@ assert.strictEqual(cloze({ word: 'art', sentence: 'The start.' }), null);
 assert.strictEqual(choices({ word: 'a', meaning: '1' }, [{ meaning: '1' }, { meaning: '2' }, { meaning: '3' }]).length, 3);
 assert(isRight(' Fond. ', 'fond') && !isRight('', undefined));
 console.log('Ad, istatistik ve oyun testleri geçti');
+
+// Sesli kitap eşleştirme
+copyFileSync('src/librivox.js', `${dir}/librivox.mjs`);
+const { pickRecording, apiUrl } = await import(pathToFileURL(dir + '/librivox.mjs'));
+const rec = (id, title, language, src) => ({ id, title, language, url_text_source: src, sections: [{ title: 'Ch 1', listen_url: 'http://x/1.mp3', playtime: '60' }] });
+const list = { books: [rec('1', 'The Time Machine', 'German', ''), rec('2', 'The Time Machine (version 2)', 'English', 'http://www.gutenberg.org/ebooks/350'), rec('3', 'Zeitmaschine', 'English', 'https://www.gutenberg.org/etext/35')] };
+assert.strictEqual(pickRecording(list, { title: 'The Time Machine', gid: 35, lang: 'en' }).id, '3');
+assert.strictEqual(pickRecording(list, { title: 'The Time Machine: An Invention', lang: 'en' }).id, '2');
+assert.strictEqual(pickRecording(list, { title: 'Dracula', lang: 'en' }), null);
+assert.strictEqual(pickRecording(list, { title: 'The Time Machine', lang: 'de' }).sections[0].url, 'https://x/1.mp3');
+assert(apiUrl('The Time Machine').includes('title=%5ETime%20Machine&'));
+console.log('Sesli kitap testleri geçti');

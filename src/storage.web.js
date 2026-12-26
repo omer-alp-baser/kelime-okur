@@ -19,3 +19,6 @@ export const deleteCover = async () => {};
 export const readText = (asset) => asset.file.text();
 export const readBytes = (asset) => asset.file.arrayBuffer();
 export const readBase64 = async (asset) => btoa(String.fromCharCode(...new Uint8Array(await asset.file.arrayBuffer())));
+export const saveAudio = async () => {};
+export const audioUri = () => '';
+export const deleteAudio = async () => {};

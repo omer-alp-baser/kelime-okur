@@ -33,9 +33,9 @@ function Scene({ scene, time, H }) {
   return (
     <G>
       <Defs>
-        <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={top} /><Stop offset="1" stopColor={bottom} /></LinearGradient>
+        <LinearGradient id={`sky-${time}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={top} /><Stop offset="1" stopColor={bottom} /></LinearGradient>
       </Defs>
-      <Rect width={W} height={H} fill="url(#sky)" />
+      <Rect width={W} height={H} fill={`url(#sky-${time})`} />
       {night && spots(40).map(([a, b], i) => <Circle key={i} cx={a * W} cy={b * H * 0.6} r={i % 3 ? 0.9 : 1.6} fill="#FFF" opacity="0.8" />)}
       {scene === 'fuji' && (
         <G>
@@ -126,7 +126,7 @@ export default function Art({ style, color, scene, time, height: H }) {
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
       {style === 'classic' && <Rect width={W} height={H} fill={color} />}
-      {(style === 'scene' || style === 'glass') && <Scene scene={scene} time={time} H={H} />}
+      {(style === 'scene' || style === 'glass' || style === 'cover') && <Scene scene={scene} time={time} H={H} />}
       {style === 'glass' && <Rect x="24" y="44" width={W - 48} height={H - 88} rx="18" fill={color} fillOpacity="0.58" stroke="#FFF" strokeOpacity="0.25" />}
       {style === 'scene' && <Rect x="34" y={H * 0.2} width={W - 68} height={H * 0.5} rx="16" fill={time === 'night' ? '#0B1030' : '#FFFFFF'} fillOpacity={time === 'night' ? 0.55 : 0.76} />}
       {style === 'postit' && (
