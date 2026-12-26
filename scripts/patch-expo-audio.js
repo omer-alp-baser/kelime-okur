@@ -19,12 +19,14 @@ patch('AudioControlsService.kt', '    session.setCustomLayout(mediaButtons)\n', 
         )
           .setDisplayName("Hız")
           .setSessionCommand(SessionCommand(ACTION_SPEED, Bundle.EMPTY))
+          .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
           .build()
       )
       mediaButtons.add(
         CommandButton.Builder(CommandButton.ICON_NEXT)
           .setDisplayName("Sonraki bölüm")
           .setSessionCommand(SessionCommand(ACTION_NEXT_TRACK, Bundle.EMPTY))
+          .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
           .build()
       )
     }

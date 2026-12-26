@@ -1,5 +1,7 @@
 ## Yenilikler
 
+- Düzeltme: kilit ekranı oynatıcısında "sonraki bölüm" düğmesi artık görünür.
+
 **Sesli kitap oynatıcısı (kilit ekranı ve bildirim)**
 - Kitabın kapağı oynatıcıda görünür.
 - 15 saniye geri ve ileri, hız (1× / 1,25× / 0,8×) ve sonraki bölüm düğmeleri.

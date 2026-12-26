@@ -197,23 +197,32 @@ adb('shell', 'input', 'keyevent', '3'); time.sleep(48)
 sessions = adb('shell', 'dumpsys', 'media_session')
 print('\n'.join(l for l in sessions.splitlines() if P in l or 'state=PlaybackState' in l))
 if P not in sessions: fail('kilit ekranı oturumu yok')
-if 'Hız' not in sessions: print('UYARI: hiz dugmesi oturum kaydinda yok')
+for dugme in ['Hız', 'Sonraki bölüm']:
+    if f"mName='{dugme}" not in sessions: fail(f'kilit ekraninda {dugme} dugmesi yok')
 shot('25-arka-plan'); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3); shot('26-bildirim'); adb('shell', 'cmd', 'statusbar', 'collapse')
 adb('shell', 'input', 'keyevent', '127'); time.sleep(2)  # sistemden duraklat
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
 wait('2/2', 20); wait('Sesi sürdür', 10); shot('27-ikinci-bolum'); back()
 if 'WordWidget' not in adb('shell', 'dumpsys', 'appwidget'): fail('widget kayıtlı değil')
 tap('İstatistik'); wait('ana ekrana ekle'); tap('ana ekrana ekle')
-pin = find('Add to home screen') or find('Add automatically') or find('Add')
-if pin:
-    adb('shell', 'input', 'tap', str(pin[0]), str(pin[1])); time.sleep(3)
-    adb('shell', 'input', 'keyevent', '3'); time.sleep(3); shot('29-widget')
-    wait('gün', 10); wait('dk', 10)
-    print('EKRAN widget yerlesti:', [n.get('text') for n in nodes() if n.get('text')][:12])
-    adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
-else:
-    print('UYARI: widget ekleme penceresi bulunamadi')
-    back()
+def pin_button():
+    for n in nodes():
+        label = (n.get('text') or n.get('content-desc') or '').lower()
+        if label in ('add to home screen', 'add automatically', 'add'):
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+time.sleep(3); pin = pin_button()
+if not pin:
+    print('EKRAN pin:', [(n.get('package'), n.get('text') or n.get('content-desc')) for n in nodes() if n.get('text') or n.get('content-desc')])
+    fail('widget ekleme penceresi bulunamadi')
+adb('shell', 'input', 'tap', str(pin[0]), str(pin[1])); time.sleep(3)
+adb('shell', 'input', 'keyevent', '3'); time.sleep(3); shot('29-widget')
+for metin in ['Kelime Okur', 'Bugün 0 / 10 dk']:
+    if not find(metin) and not (metin.startswith('Bugün') and find('/ 10 dk')):
+        print('EKRAN ana:', [n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')])
+        fail(f'widget icinde "{metin}" yok')
+print('EKRAN widget:', [n.get('text') for n in nodes() if n.get('text')])
+adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
 tap('Aylık okuma karnesi'); wait('Okuma karnesi'); shot('28-karne'); back(); back()
 tap('Deneme sesli kitap'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
 tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); wait('Gün batımı'); tap('Tasarım: Alpler'); wait('Gece'); shot('23-gece'); back()
