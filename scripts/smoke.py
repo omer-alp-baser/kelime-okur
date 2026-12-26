@@ -159,7 +159,7 @@ def seed():
     import json, shlex
     url = 'https://raw.githubusercontent.com/omer-alp-baser/kelime-okur/main/scripts/deneme-ses.wav'
     book = {'id': '1', 'title': 'Deneme', 'status': 'todo', 'lang': 'en',
-            'audio': {'id': '1', 'seconds': 40, 'sections': [{'title': str(i), 'url': url, 'seconds': 20} for i in (1, 2)]}}
+            'audio': {'id': '1', 'seconds': 80, 'sections': [{'title': str(i), 'url': url, 'seconds': 40} for i in (1, 2)]}}
     sql = ''.join("insert or replace into catalystLocalStorage(key,value) values('%s','%s');" % (k, json.dumps(v))
                   for k, v in [('books', [book])])
     adb('shell', 'am', 'force-stop', P); adb('root'); time.sleep(5); adb('wait-for-device')
@@ -181,13 +181,17 @@ x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
 adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(2); shot('21-iniyor')
 wait('Sesli kitap indirildi', 90); shot('22-indi'); back()
 # Arka planda dinleme: ana ekrandayken çalmalı ve sonraki bölüme kendiliğinden geçmeli
-tap('Deneme'); tap('Sesli oku'); wait('1/2'); shot('24-dinleme')
-adb('shell', 'input', 'keyevent', '3'); time.sleep(22)
+tap('Deneme'); tap('Sesli oku')
+# Çalarken ekran sürekli değiştiği için arayüz okunmaz; tuşlar ve sistem kayıtlarıyla denetlenir
+time.sleep(3); shot('24-dinleme')
+adb('shell', 'input', 'keyevent', '3'); time.sleep(48)
 sessions = adb('shell', 'dumpsys', 'media_session')
+print('\n'.join(l for l in sessions.splitlines() if P in l or 'state=PlaybackState' in l))
 if P not in sessions: fail('kilit ekranı oturumu yok')
 shot('25-arka-plan'); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3); shot('26-bildirim'); adb('shell', 'cmd', 'statusbar', 'collapse')
+adb('shell', 'input', 'keyevent', '127'); time.sleep(2)  # sistemden duraklat
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
-wait('2/2', 20); shot('27-ikinci-bolum'); back()
+wait('2/2', 20); wait('Sesi sürdür', 10); shot('27-ikinci-bolum'); back()
 if 'WordWidget' not in adb('shell', 'dumpsys', 'appwidget'): fail('widget kayıtlı değil')
 tap('İstatistik'); tap('Aylık okuma karnesi'); wait('Okuma karnesi'); shot('28-karne'); back(); back()
 tap('Deneme sesli kitap'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
