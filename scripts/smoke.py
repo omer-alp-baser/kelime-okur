@@ -157,9 +157,9 @@ if '--online' in sys.argv:
 # Sesli kitap indirme: küçük dosyalı deneme kitabı doğrudan uygulama deposuna yazılır
 def seed():
     import json, shlex
-    url = 'https://raw.githubusercontent.com/omer-alp-baser/kelime-okur/main/assets/mark.png'
+    url = 'https://raw.githubusercontent.com/omer-alp-baser/kelime-okur/main/scripts/deneme-ses.wav'
     book = {'id': '1', 'title': 'Deneme', 'status': 'todo', 'lang': 'en',
-            'audio': {'id': '1', 'seconds': 2, 'sections': [{'title': str(i), 'url': url, 'seconds': 1} for i in (1, 2)]}}
+            'audio': {'id': '1', 'seconds': 40, 'sections': [{'title': str(i), 'url': url, 'seconds': 20} for i in (1, 2)]}}
     sql = ''.join("insert or replace into catalystLocalStorage(key,value) values('%s','%s');" % (k, json.dumps(v))
                   for k, v in [('books', [book]), ('book-1', ['A short story.'])])
     adb('shell', 'am', 'force-stop', P); adb('root'); time.sleep(5); adb('wait-for-device')
@@ -174,6 +174,17 @@ button = next((n for n in nodes() if n.get('text') == 'Yükle'), None)
 if button is None: fail('Yükle düğmesi yok')
 x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
 adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(2); shot('21-iniyor')
-wait('Sesli kitap indirildi', 90); shot('22-indi'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
+wait('Sesli kitap indirildi', 90); shot('22-indi'); back()
+# Arka planda dinleme: ana ekrandayken çalmalı ve sonraki bölüme kendiliğinden geçmeli
+tap('Deneme'); tap('Sesli oku'); wait('1/2'); shot('24-dinleme')
+adb('shell', 'input', 'keyevent', '3'); time.sleep(22)
+sessions = adb('shell', 'dumpsys', 'media_session')
+if P not in sessions: fail('kilit ekranı oturumu yok')
+shot('25-arka-plan'); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3); shot('26-bildirim'); adb('shell', 'cmd', 'statusbar', 'collapse')
+adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
+wait('2/2', 20); shot('27-ikinci-bolum'); back()
+if 'WordWidget' not in adb('shell', 'dumpsys', 'appwidget'): fail('widget kayıtlı değil')
+tap('İstatistik'); tap('Aylık okuma karnesi'); wait('Okuma karnesi'); shot('28-karne'); back(); back()
+tap('Deneme sesli kitap'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
 tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); back()
 print('BASARILI')

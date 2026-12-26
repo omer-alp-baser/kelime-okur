@@ -5,7 +5,18 @@ import { EU, LANGS } from './lang';
 import { Button, Card, Choice, IconButton, Loading, SERIF, Title } from './ui';
 
 // Ücretsiz kitap arama ekranı
-export default function Discover({ t, onBack, onDownload }) {
+export default function Discover({ t, onBack, onDownload, onMeasure }) {
+  const [measured, setMeasured] = useState({}); // id -> etiket ya da 'busy'
+  const measure = async (r) => {
+    setMeasured((m) => ({ ...m, [r.id]: 'busy' }));
+    try {
+      const label = await onMeasure(r, language);
+      setMeasured((m) => ({ ...m, [r.id]: label }));
+    } catch {
+      setMeasured((m) => ({ ...m, [r.id]: undefined }));
+      Alert.alert('Ölçülemedi', 'Kitap metni alınamadı. İnternetini kontrol edip tekrar dene.');
+    }
+  };
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('en');
   const [results, setResults] = useState(null);
@@ -43,6 +54,9 @@ export default function Discover({ t, onBack, onDownload }) {
           <Card t={t} key={r.id} style={{ gap: 6 }}>
             <Text style={{ color: t.text, fontSize: 16, fontFamily: SERIF, fontWeight: '600' }}>{r.title}</Text>
             {!!r.author && <Text style={{ color: t.sub }}>{r.author}</Text>}
+            {measured[r.id] && measured[r.id] !== 'busy'
+              ? <Text style={{ color: t.accent }}>{measured[r.id]}</Text>
+              : <Button t={t} small ghost icon="bar-chart" label="Zorluğu ölç" loading={measured[r.id] === 'busy'} onPress={() => measure(r)} />}
             <Button t={t} small ghost icon="download" label="İndir ve ekle" onPress={() => onDownload(r)} />
           </Card>
         ))}

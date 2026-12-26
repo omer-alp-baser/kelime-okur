@@ -15,7 +15,7 @@ const duration = (m) => [m >= 60 && `${Math.floor(m / 60)} sa`, (m % 60 || m < 6
 
 const DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
-export default function Stats({ t, prefs, stats, learned, onChange, onRemind, onClose }) {
+export default function Stats({ t, prefs, stats, learned, onReport, onChange, onRemind, onClose }) {
   const insets = useSafeAreaInsets();
   const today = { ...EMPTY_DAY, ...stats[day()] };
   const minutes = Math.floor(today.seconds / 60);
@@ -59,6 +59,8 @@ export default function Stats({ t, prefs, stats, learned, onChange, onRemind, on
               <View style={{ height: 10, borderRadius: 5, opacity: today.seconds ? 1 : 0, width: `${Math.min(100, (today.seconds / (goal * 60)) * 100)}%`, backgroundColor: t.accent }} />
             </View>
           </Card>
+          <Button t={t} icon="award" label="Aylık okuma karnesi" onPress={onReport} />
+          <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={prefs.level} options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v) => [v, v])} onChange={(level) => onChange({ level })} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {number(streak(stats), 'Gün üst üste')}
             {number(today.added, 'Bugün eklenen kelime')}

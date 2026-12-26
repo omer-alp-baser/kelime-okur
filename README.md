@@ -17,7 +17,8 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 - 🇩🇪 🇫🇷 🇪🇸 Almanca, Fransızca, İspanyolca: Türkçe sözlük, kök biçim, kalıplar, tahmini seviye ve o dilde kitap arama
 - 🌙 Gece modu ve göz filtresiyle rahat oku
 - ✨ Alıntı kartları: beş biçim, renkler, dile göre manzaralar; PNG olarak galeriye kaydet
-- 🎧 Açık kaynaklı sesli kitap (LibriVox) varsa indirip dinle
+- 🎧 Sesli kitap (LibriVox): arka planda dinleme, kilit ekranı düğmeleri, uyku zamanlayıcısı
+- 🏅 Aylık okuma karnesi, kitap zorluk etiketi ve ana ekran widget'ı
 - 🗣️ Sayfayı sesli oku; okunan cümle renklenir, sayfalar kendiliğinden çevrilir
 - 🃏 Okumadan önce kitaptaki sık geçen 20 kelimeyi çalış
 - 🎯 Çoktan seçmeli, dinle-yaz ve boşluk doldurma oyunları

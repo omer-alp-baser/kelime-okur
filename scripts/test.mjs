@@ -214,3 +214,25 @@ const { speechOf } = await import(pathToFileURL(dir + '/lang-speech.mjs'));
 for (const l of ['en', 'ja', 'de', 'fr', 'es']) assert.strictEqual(speechOf(l), l);
 assert.strictEqual(speechOf(undefined), 'en');
 console.log('Ses dili testleri geçti');
+
+// v3.0: bölüm eşleştirme, karne, zorluk etiketi, widget
+copyFileSync('src/book.js', `${dir}/book-m.mjs`);
+writeFileSync(`${dir}/match.mjs`, readFileSync('src/match.js', 'utf8').replace("'./book'", "'./book-m.mjs'"));
+const { matchSection } = await import(pathToFileURL(dir + '/match.mjs'));
+const secs = (titles) => titles.map((title) => ({ title, seconds: 100 }));
+const story = ['THE MASK', 'x'.repeat(500), 'THE YELLOW SIGN', 'y'.repeat(500)];
+assert.deepStrictEqual(matchSection(secs(['01 - The Mask', '02 - The Yellow Sign']), [], story, 3), { index: 1, exact: true });
+const ch = ['Chapter II', 'z'.repeat(400)];
+assert.strictEqual(matchSection(secs(['Chapter 1', 'Chapter 2', 'Chapter 3']), [{ i: 0, text: 'Chapter II' }], ch, 1).index, 1);
+assert.strictEqual(matchSection(secs(['Chapters 1-2', 'Chapters 3-4']), [{ i: 0, text: 'Chapter 3' }], ['Chapter 3', 'z'], 1).index, 1);
+assert.deepStrictEqual(matchSection(secs(['Part 0', 'Part 1']), [], ['a'.repeat(100), 'b'.repeat(100), 'c'.repeat(100), 'd'.repeat(100)], 3), { index: 1, exact: false });
+copyFileSync('src/unknown.js', `${dir}/unknown.mjs`);
+const { difficultyLabel } = await import(pathToFileURL(dir + '/unknown.mjs'));
+assert.strictEqual(difficultyLabel({ level: 'B1', share: [60, 20, 12, 3, 1, 1, 3] }, 'B1'), 'B1 · bilmediğin kelime ~%8');
+assert.strictEqual(difficultyLabel({}, 'B1'), '');
+copyFileSync('src/report.js', `${dir}/report.mjs`);
+const { monthReport, monthKey } = await import(pathToFileURL(dir + '/report.mjs'));
+assert.strictEqual(monthKey(-1, new Date(2026, 0, 15)), '2025-12');
+const rep = monthReport({ '2026-12-01': { seconds: 3600, added: 5, reviews: 2 }, '2026-11-30': { seconds: 60, added: 1, reviews: 0 } }, [{ title: 'A', status: 'done', doneAt: '2026-12-02' }, { title: 'B', status: 'done' }], '2026-12');
+assert.deepStrictEqual([rep.title, rep.minutes, rep.words, rep.days, rep.books.length], ['Aralık 2026', 60, 5, 1, 1]);
+console.log('v3.0 testleri geçti');

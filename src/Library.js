@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 import AudioModal from './AudioModal';
 import Cover from './Cover';
 import { SCENES } from './card/styles';
+import { difficultyLabel } from './unknown';
 import { streak } from './stats';
 import { day } from './srs';
 import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } from './ui';
@@ -38,6 +39,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
               {!!b.audio && <IconButton t={t} size={32} icon="headphones" name={`${b.title} sesli kitap`} active={!!b.audioReady} onPress={() => setListening(b.id)} />}
             </View>
             <Text style={{ color: t.sub, fontSize: 13 }}>{meta}</Text>
+            {!!b.diff && <Text style={{ color: t.accent, fontSize: 12 }}>{difficultyLabel(b.diff, prefs.level)}</Text>}
             {percent > 0 && (
               <View style={{ height: 4, borderRadius: 2, backgroundColor: t.line }}>
                 <View style={{ height: 4, borderRadius: 2, width: `${percent}%`, backgroundColor: t.accent }} />

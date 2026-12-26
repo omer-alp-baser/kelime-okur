@@ -28,12 +28,16 @@ import PdfExtractor from './src/PdfExtractor';
 import WordSheet from './src/WordSheet';
 import Review from './src/Review';
 import NightFilter from './src/NightFilter';
-import { isDue, newCard, review } from './src/srs';
+import { day, isDue, newCard, review } from './src/srs';
 import { guessTitle, isJunk } from './src/title';
 import { addActivity, mergeStats } from './src/stats';
 import { askPermission, schedule } from './src/reminder';
 import Stats from './src/Stats';
 import { findRecording } from './src/librivox';
+import { difficulty } from './src/difficulty';
+import { difficultyLabel } from './src/unknown';
+import ReportCard from './src/ReportCard';
+import { updateWidget } from './src/widget';
 import { isJapanese } from './src/ja/segment';
 import { detectLanguage } from './src/eu/core';
 
@@ -198,7 +202,8 @@ export default function App() {
     Alert.alert('Yedek yüklendi');
   }, 'Geri yüklenemedi');
 
-  const updateBook = (id, change) => setBooks((list) => list.map((b) => (b.id === id ? { ...b, ...change } : b)));
+  const updateBook = (id, change) => setBooks((list) => list.map((b) => (b.id === id
+    ? { ...b, ...change, ...(change.status === 'done' && b.status !== 'done' && { doneAt: day() }) } : b)));
 
   const open = async (b) => {
     try {
@@ -298,6 +303,28 @@ export default function App() {
     }
   };
 
+  // Zorluk etiketi: kitaplar teker teker, arayüzü bekletmeden hesaplanır
+  const unmeasured = books.find((b) => !b.diff && !b.id.startsWith('sample'));
+  const measuring = !!unmeasured && !book;
+  useEffect(() => {
+    if (!ready || !measuring) return;
+    const timer = setTimeout(async () => {
+      try {
+        const paragraphs = await store.loadBook(unmeasured.id);
+        updateBook(unmeasured.id, { diff: difficulty(paragraphs, prefs.langs?.[unmeasured.id] || unmeasured.lang || languageOf(paragraphs), known) });
+      } catch { updateBook(unmeasured.id, { diff: {} }); }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [ready, measuring, unmeasured?.id]);
+  const measure = async (r, lang) => {
+    const text = await fetchWithTimeout(r.url, 40000);
+    return difficultyLabel(difficulty(parseText(text), lang, known), prefs.level);
+  };
+
+  // Ana ekran widget'ı güncel tutulur
+  useEffect(() => { if (ready) updateWidget(saved, stats); }, [ready, saved, stats]);
+  const [showReport, setShowReport] = useState(false);
+
   const without = (list, entry) => list.filter((x) => !sameWord(x, entry));
   // Bir kelime ya öğreniliyordur ya da biliniyordur
   const toggleSave = (entry) => {
@@ -340,7 +367,7 @@ export default function App() {
             onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown}
             onWord={setSelection} onBack={() => setBook(null)} />
         ) : discover ? (
-          <Discover t={t} onBack={() => setDiscover(false)} onDownload={download} />
+          <Discover t={t} onMeasure={measure} onBack={() => setDiscover(false)} onDownload={download} />
         ) : (
           <>
             <View style={{ flex: 1 }}>
@@ -378,8 +405,9 @@ export default function App() {
             <About t={t} onBackup={backup} onRestore={restore} />
           </Settings>
         )}
-        {showStats && !book && (
-          <Stats t={t} prefs={prefs} stats={stats} learned={saved.length + known.length} onChange={changePrefs} onClose={() => setShowStats(false)}
+        {showReport && !book && <ReportCard t={t} prefs={prefs} stats={stats} books={books} onClose={() => setShowReport(false)} />}
+        {showStats && !showReport && !book && (
+          <Stats t={t} prefs={prefs} stats={stats} onReport={() => setShowReport(true)} learned={saved.length + known.length} onChange={changePrefs} onClose={() => setShowStats(false)}
             onRemind={async (remind) => {
               if (remind.on && !(await askPermission().catch(() => false))) return false;
               changePrefs({ remind });

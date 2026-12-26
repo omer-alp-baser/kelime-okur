@@ -3,6 +3,7 @@ import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindow
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
 import AudioBar from './AudioBar';
+import { matchSection } from './match';
 import { analyze } from './dict';
 import { analyzeJa, segmentJa } from './ja';
 import { isJapanese, JLPT } from './ja/segment';
@@ -139,14 +140,14 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       } });
     return () => { session.current++; Speech.stop(); };
   }, [reading, rate]);
-  const [listening, setListening] = useState(false); // indirilen sesli kitap çalıyor
+  const [listening, setListening] = useState(null); // indirilen sesli kitabın başlayacağı yer
   const human = !!book.audioReady && book.voice !== 'tts';
   const hush = () => setReading(null);
 
   // Okuma süresi: son iki dakikada sayfaya dokunulduysa ya da sesli okunuyorsa sayılır
   const touched = useRef(Date.now());
   const speaking = useRef(false);
-  speaking.current = !!reading || listening;
+  speaking.current = !!reading || !!listening;
   useEffect(() => {
     const timer = setInterval(() => {
       if (AppState.currentState === 'active' && (speaking.current || Date.now() - touched.current < 120000)) onActivity?.({ seconds: 15 });
@@ -188,6 +189,15 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     <Paragraph key={`${piece.i}-${i}`} piece={piece} lang={lang} t={t} prefs={prefs} learning={learning} known={knownSet} marks={marks}
       start={start?.text === piece.text ? start.at : null} spoken={line?.text === piece.text ? line : null} onWord={tap} onLong={setStart} />
   ));
+
+  // Okunan bölümün sesinden başlanır; aynı bölümde kalındıysa kalınan saniyeden
+  const listen = () => {
+    const piece = pages[current][pages[current].length - 1];
+    const { index, exact } = matchSection(book.audio.sections, contents, book.paragraphs, piece.i);
+    const last = book.audioAt;
+    const near = last && (exact ? last.index === index : Math.abs(last.index - index) <= 1);
+    setListening(near ? { index: last.index, time: last.time } : { index, time: 0 });
+  };
 
   // Analiz uzun sürebilir: önce yükleniyor penceresi çizilir, sonra hesaplanır
   const [stats, setStats] = useState(null);
@@ -242,7 +252,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           : <View style={{ paddingHorizontal: prefs.margin, paddingTop: 6 }}>{content(item)}</View>)}
       />
       {listening && human && (
-        <AudioBar t={t} book={book} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(false); onBook({ voice: 'tts' }); }} />
+        <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }} />
       )}
       {reading && (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: 6 }}>
@@ -257,8 +267,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           </View>
           <Text style={{ color: t.sub, fontSize: 13 }}>{current + 1} / {pages.length}</Text>
         </View>
-        <IconButton t={t} icon={reading || listening ? 'pause' : 'play'} name={reading || listening ? 'Durdur' : 'Sesli oku'} active={!!reading || listening}
-          onPress={() => (human ? setListening(!listening) : reading ? hush() : setReading({ page: current, index: 0 }))} />
+        <IconButton t={t} icon={reading || listening ? 'pause' : 'play'} name={reading || listening ? 'Durdur' : 'Sesli oku'} active={!!reading || !!listening}
+          onPress={() => (human ? (listening ? setListening(null) : listen()) : reading ? hush() : setReading({ page: current, index: 0 }))} />
         <IconButton t={t} icon="chevron-right" name="Sonraki" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
       </View>
 

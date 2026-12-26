@@ -22,15 +22,15 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm test
-      # Sürüm numarası: son v2.N yayınının bir fazlası (v2.1 = eski v13). Başarısız denemeler sayılmaz.
+      # Sürüm numarası: ilk v3 yayını v3.0, sonrakiler son v3.N'nin bir fazlası. Başarısız denemeler sayılmaz.
       - name: Sürüm numarasını belirle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
           tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
-          last=$(echo "$tags" | sed -n 's/^v2\.\([0-9]*\)$/\1/p' | sort -n | tail -1)
-          version="2.$(( ${last:-1} + 1 ))"
+          last=$(echo "$tags" | sed -n 's/^v3\.\([0-9]*\)$/\1/p' | sort -n | tail -1)
+          version="3.$(( ${last:--1} + 1 ))"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.version=process.argv[1];a.expo.android.versionCode=Number(process.argv[2]);fs.writeFileSync('app.json',JSON.stringify(a,null,2))" "$version" "$GITHUB_RUN_NUMBER"
       - run: npx expo prebuild --platform android --no-install

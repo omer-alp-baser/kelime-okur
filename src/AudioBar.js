@@ -1,65 +1,88 @@
-// İndirilen sesli kitabın oynatıcısı
+// İndirilen sesli kitabın oynatıcısı; ekran kapalıyken ve kilit ekranından da çalışır
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useKeepAwake } from 'expo-keep-awake';
+import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import { clock } from './librivox';
 import { audioUri } from './storage';
 import { Button, IconButton } from './ui';
 
-function Track({ t, uri, start, rate, onTime, onEnd }) {
-  const player = useAudioPlayer({ uri });
-  const status = useAudioPlayerStatus(player);
-  const begun = useRef(false);
-  useEffect(() => {
-    if (!status.isLoaded || begun.current) return;
-    begun.current = true;
-    if (start > 0) player.seekTo(start);
-    player.setPlaybackRate(rate, 'high');
-    player.play();
-  }, [status.isLoaded]);
-  useEffect(() => { if (begun.current) player.setPlaybackRate(rate, 'high'); }, [rate]);
-  useEffect(() => { if (begun.current) onTime(status.currentTime); }, [status.currentTime]);
-  useEffect(() => { if (status.didJustFinish) onEnd(); }, [status.didJustFinish]);
-  const seek = (by) => player.seekTo(Math.max(0, status.currentTime + by));
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      <Button t={t} small ghost label="−15 sn" onPress={() => seek(-15)} />
-      <Text style={{ color: t.text, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)} / {clock(status.duration)}</Text>
-      <Button t={t} small ghost label="+30 sn" onPress={() => seek(30)} />
-    </View>
-  );
-}
+const SLEEP = [['Kapalı', 0], ['15 dk', 15], ['30 dk', 30], ['45 dk', 45], ['60 dk', 60], ['Bölüm sonu', 'end']];
 
-export default function AudioBar({ t, book, onSave, onRobot }) {
-  useKeepAwake(); // ekran kapanınca ses kesilmesin
+export default function AudioBar({ t, book, from, onSave, onRobot }) {
   const { sections } = book.audio;
-  const [at, setAt] = useState(() => ({ index: Math.min(book.audioAt?.index || 0, sections.length - 1), start: book.audioAt?.time || 0 }));
+  const [sources] = useState(() => sections.map((_, i) => ({ uri: audioUri(book.id, i) })));
+  const player = useAudioPlaylist({ sources });
+  const status = useAudioPlaylistStatus(player);
   const [rate, setRate] = useState(1);
-  const position = useRef({ index: at.index, time: at.start });
-  const saved = useRef(0);
+  const [sleep, setSleep] = useState(0); // 0 | dakika | 'end'
+  const [open, setOpen] = useState(false);
+  const position = useRef(from);
+  const saved = useRef(from.time);
+  const timer = useRef({ sleep: 0, until: 0 });
+  const started = useRef(false);
+
+  const about = (index) => ({ title: sections[index].title, artist: book.title, albumTitle: 'Kelime Okur' });
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-    return () => onSave(position.current);
+    let gone = false;
+    // Arka planda çalma ve kilit ekranı düğmeleri için
+    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {}).then(() => {
+      if (gone) return;
+      player.skipTo(from.index);
+      if (from.time > 0) player.seekTo(from.time);
+      player.setActiveForLockScreen?.(true, about(from.index), { showSeekForward: true, showSeekBackward: true });
+      player.play();
+      started.current = true;
+    });
+    // Arka planda zamanlayıcılar durduğu için her şey oynatıcının bildirimleriyle yapılır
+    const listener = player.addListener('playlistStatusUpdate', (s) => {
+      if (!started.current) return;
+      if (timer.current.until && Date.now() >= timer.current.until) { timer.current = { sleep: 0, until: 0 }; setSleep(0); player.pause(); }
+      if (s.currentIndex !== position.current.index) {
+        position.current = { index: s.currentIndex, time: s.currentTime };
+        saved.current = 0;
+        player.updateLockScreenMetadata?.(about(s.currentIndex));
+        onSave(position.current);
+        if (timer.current.sleep === 'end') { timer.current = { sleep: 0, until: 0 }; setSleep(0); player.pause(); }
+        return;
+      }
+      position.current = { index: s.currentIndex, time: s.currentTime };
+      if (Math.abs(s.currentTime - saved.current) > 10) { saved.current = s.currentTime; onSave(position.current); }
+    });
+    return () => { gone = true; listener.remove(); onSave(position.current); };
   }, []);
-  const go = (index) => { position.current = { index, time: 0 }; onSave(position.current); setAt({ index, start: 0 }); };
-  const onTime = (time) => {
-    position.current = { index: at.index, time };
-    if (Math.abs(time - saved.current) > 10) { saved.current = time; onSave(position.current); }
+
+  const choose = (value) => {
+    timer.current = { sleep: value, until: typeof value === 'number' && value ? Date.now() + value * 60000 : 0 };
+    setSleep(value);
+    setOpen(false);
   };
+  const go = (index) => { timer.current.sleep === 'end' && choose(0); player.skipTo(index); player.play(); };
+  const speed = (value) => { setRate(value); player.playbackRate = value; };
+  const seek = (by) => player.seekTo(Math.max(0, status.currentTime + by));
+  const index = status.currentIndex || 0;
   return (
     <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <IconButton t={t} size={36} icon="skip-back" name="Önceki bölüm" disabled={at.index === 0} onPress={() => go(at.index - 1)} />
-        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: t.sub }}>{at.index + 1}/{sections.length} · {sections[at.index].title}</Text>
-        <IconButton t={t} size={36} icon="skip-forward" name="Sonraki bölüm" disabled={at.index === sections.length - 1} onPress={() => go(at.index + 1)} />
+        <IconButton t={t} size={36} icon="skip-back" name="Önceki bölüm" disabled={index === 0} onPress={() => go(index - 1)} />
+        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: t.sub }}>{index + 1}/{sections.length} · {sections[index].title}</Text>
+        <IconButton t={t} size={36} icon="skip-forward" name="Sonraki bölüm" disabled={index === sections.length - 1} onPress={() => go(index + 1)} />
       </View>
-      <Track key={at.index} t={t} uri={audioUri(book.id, at.index)} start={at.start} rate={rate} onTime={onTime}
-        onEnd={() => at.index < sections.length - 1 && go(at.index + 1)} />
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
-        {[[0.8, '0.8×'], [1, '1×'], [1.25, '1.25×']].map(([v, name]) => <Button key={v} t={t} small ghost={rate !== v} label={name} onPress={() => setRate(v)} />)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <Button t={t} small ghost label="−15 sn" onPress={() => seek(-15)} />
+        <IconButton t={t} size={40} icon={status.playing ? 'pause' : 'play'} name={status.playing ? 'Sesi duraklat' : 'Sesi sürdür'} onPress={() => (status.playing ? player.pause() : player.play())} />
+        <Button t={t} small ghost label="+30 sn" onPress={() => seek(30)} />
+      </View>
+      <Text style={{ textAlign: 'center', color: t.text, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)} / {clock(status.duration)}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <Button t={t} small ghost label={`Hız ${rate}×`} onPress={() => speed({ 1: 1.25, 1.25: 0.8, 0.8: 1 }[rate])} />
+        <Button t={t} small ghost={!sleep} icon="moon" label={sleep === 'end' ? 'Bölüm sonu' : sleep ? `${sleep} dk` : 'Uyku'} onPress={() => setOpen(!open)} />
         <Button t={t} small ghost icon="cpu" label="Robot ses" onPress={onRobot} />
       </View>
+      {open && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 6 }}>
+          {SLEEP.map(([name, value]) => <Button key={name} t={t} small ghost={sleep !== value} label={name} onPress={() => choose(value)} />)}
+        </View>
+      )}
     </View>
   );
 }

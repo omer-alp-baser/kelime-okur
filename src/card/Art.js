@@ -108,6 +108,85 @@ function Scene({ scene, time, H }) {
           ))}
         </G>
       )}
+      {scene === 'paris' && (
+        <G>
+          <Circle cx={60} cy={60} r={22} fill={sun} />
+          <Path d={`M 0 ${base + 25} Q 90 ${base + 5} 180 ${base + 25} T 360 ${base + 20} V ${H} H 0 Z`} fill={night ? '#152A24' : '#7FA878'} />
+          <G transform={`translate(250 ${base + 30})`} fill={night ? '#D9A93F' : '#4A3B4F'}>
+            <Path d="M -62 0 Q -24 -52 -15 -112 L -6 -215 L 0 -245 L 6 -215 L 15 -112 Q 24 -52 62 0 L 38 0 Q 0 -62 -38 0 Z" />
+            <Rect x="-32" y="-68" width="64" height="8" />
+            <Rect x="-20" y="-118" width="40" height="7" />
+            <Rect x="-1.5" y="-262" width="3" height="20" />
+          </G>
+          {[20, 52, 84, 118, 150].map((x, i) => (
+            <G key={x}>
+              <Rect x={x - 2} y={H - 30 - (i % 2) * 8} width="4" height="18" fill="#6B4636" />
+              <Circle cx={x} cy={H - 36 - (i % 2) * 8} r="15" fill={night ? '#1F3D2B' : '#4F8A55'} />
+            </G>
+          ))}
+        </G>
+      )}
+      {scene === 'mills' && (
+        <G>
+          <Circle cx={70} cy={base - 110} r={32} fill={sun} />
+          <Path d={`M 0 ${base - 5} Q 100 ${base - 60} 210 ${base - 20} T 360 ${base - 45} V ${H} H 0 Z`} fill={night ? '#3A2E24' : '#D7A85A'} />
+          {[[250, base - 35, 1], [320, base - 45, 0.68], [160, base - 30, 0.5]].map(([x, y, k]) => (
+            <G key={x} transform={`translate(${x} ${y}) scale(${k})`}>
+              <Path d="M -26 10 L -19 -72 H 19 L 26 10 Z" fill={night ? '#B9B4C8' : '#FBF7EE'} />
+              <Path d="M -22 -72 L 0 -98 L 22 -72 Z" fill="#6E4A38" />
+              <Rect x="-6" y="-14" width="12" height="24" rx="5" fill="#6E4A38" />
+              {[20, 110, 200, 290].map((a) => (
+                <G key={a} transform={`translate(0 -70) rotate(${a})`}>
+                  <Path d="M 0 0 H 66" stroke="#5A4032" strokeWidth="3" />
+                  <Path d="M 16 2 H 66 V 17 H 16 Z M 28 2 V 17 M 41 2 V 17 M 54 2 V 17" stroke="#5A4032" strokeWidth="1.5" fill="#EADFC8" fillOpacity="0.55" />
+                </G>
+              ))}
+              <Circle cy="-70" r="5" fill="#5A4032" />
+            </G>
+          ))}
+          <Path d={`M 0 ${base + 35} Q 140 ${base} 360 ${base + 30} V ${H} H 0 Z`} fill={night ? '#2A2119' : '#B9813F'} />
+          {spots(24, 9).map(([a, b], i) => <Path key={i} d={`M ${a * W} ${H - 4 - b * 40} l 3 -12 l 3 12`} stroke="#F0CE7E" strokeWidth="1.5" fill="none" />)}
+        </G>
+      )}
+      {scene === 'london' && (
+        <G>
+          <Circle cx={285} cy={70} r={24} fill={sun} />
+          <G fill={night ? '#141831' : '#5A4A5E'}>
+            <Path d={`M 0 ${base} V ${base - 40} h 22 v -18 h 8 v 18 h 24 l 14 -16 l 14 16 v 12 h 20 v -34 h 26 v 34 h 26 V ${base} Z`} />
+            <Path d={`M 214 ${base} v -130 h -4 v -34 h 6 l 14 -34 l 14 34 h 6 v 34 h -4 v 130 Z`} />
+            <Path d={`M 250 ${base} v -36 q 26 -46 52 0 v 12 h 14 v -28 h 6 v -14 h 4 v 14 h 6 v 28 h 28 V ${base} Z`} />
+          </G>
+          <Circle cx={230} cy={base - 147} r={11} fill="#F6E7B0" />
+          <Path d={`M 230 ${base - 147} v -8 m 0 8 h 6`} stroke="#3A2A20" strokeWidth="1.8" />
+          <Rect y={base} width={W} height={H - base} fill={night ? '#10233F' : '#6D8CA6'} />
+          <Path d={`M 0 ${base + 18} h 360 v 9 h -360 Z M 0 ${base + 27} q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 v 40 h -10 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -10 Z`} fill={night ? '#2B2233' : '#8C6A58'} />
+          <Path d={`M 34 ${H - 8} V ${base - 25}`} stroke="#1F1B24" strokeWidth="4" />
+          <Circle cx={34} cy={base - 32} r={16} fill="#FFD36B" opacity="0.35" />
+          <Path d={`M 26 ${base - 40} h 16 l -3 16 h -10 Z`} fill="#FFD36B" stroke="#1F1B24" strokeWidth="2" />
+        </G>
+      )}
+      {scene === 'cappadocia' && (
+        <G>
+          <Circle cx={300} cy={base - 95} r={30} fill={sun} />
+          {[[78, 74, 30, '#C9485B', '#F6D27A'], [205, 138, 19, '#2F6F8F', '#F4ECD8'], [285, 66, 13, '#7A4B9A', '#F6A9BE'], [140, 40, 9, '#D9772F', '#FBF5E6']].map(([x, y, r, a, b]) => (
+            <G key={x} transform={`translate(${x} ${y})`}>
+              <Path d={`M 0 ${-r} C ${r * 1.35} ${-r} ${r * 1.2} ${r * 0.45} ${r * 0.28} ${r * 1.25} H ${-r * 0.28} C ${-r * 1.2} ${r * 0.45} ${-r * 1.35} ${-r} 0 ${-r} Z`} fill={a} />
+              <Ellipse rx={r * 0.38} ry={r * 0.98} fill={b} />
+              <Path d={`M ${-r * 0.25} ${r * 1.25} L ${-r * 0.18} ${r * 1.65} M ${r * 0.25} ${r * 1.25} L ${r * 0.18} ${r * 1.65}`} stroke="#4A3426" strokeWidth="1" />
+              <Rect x={-r * 0.22} y={r * 1.65} width={r * 0.44} height={r * 0.34} fill="#6B4636" />
+            </G>
+          ))}
+          <Path d={`M 0 ${base} Q 90 ${base - 30} 180 ${base - 5} T 360 ${base - 15} V ${H} H 0 Z`} fill={night ? '#3B2C38' : '#D8A77E'} />
+          {[[30, 62, 17], [66, 92, 21], [108, 52, 14], [262, 70, 18], [306, 100, 22], [345, 58, 15]].map(([x, h, w]) => (
+            <G key={x}>
+              <Path d={`M ${x - w} ${base + 45} Q ${x - w * 0.55} ${base + 45 - h * 0.7} ${x - 5} ${base + 45 - h} H ${x + 5} Q ${x + w * 0.55} ${base + 45 - h * 0.7} ${x + w} ${base + 45} Z`} fill={night ? '#5A4250' : '#E7C29A'} />
+              <Path d={`M ${x - 11} ${base + 47 - h} L ${x} ${base + 30 - h} L ${x + 11} ${base + 47 - h} Z`} fill={night ? '#2E2029' : '#8C5A45'} />
+              <Rect x={x - 3} y={base + 25} width="6" height="9" rx="3" fill={night ? '#FFD36B' : '#7A5040'} />
+            </G>
+          ))}
+          <Path d={`M 0 ${base + 40} Q 180 ${base + 18} 360 ${base + 40} V ${H} H 0 Z`} fill={night ? '#2A1F29' : '#B57E5C'} />
+        </G>
+      )}
     </G>
   );
 }

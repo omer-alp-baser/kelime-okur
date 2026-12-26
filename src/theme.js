@@ -6,6 +6,6 @@ export const HIGHLIGHTS = { sari: ['#FFE066', '#6B5900'], yesil: ['#B7EBA5', '#2
 export const highlightColor = (t, color) => (HIGHLIGHTS[color] || HIGHLIGHTS.sari)[t.night ? 1 : 0];
 
 export const FONTS = { serif: 'serif', sans: 'sans-serif', mono: 'monospace' };
-export const defaultPrefs = { theme: 'light', font: 'sans', size: 19, line: 1.65, margin: 20, align: 'left', mode: 'page', dim: 0, filter: 0, goal: 10, remind: { on: false, hour: 19 }, pos: {}, langs: {}, pages: {} };
+export const defaultPrefs = { theme: 'light', font: 'sans', size: 19, line: 1.65, margin: 20, align: 'left', mode: 'page', dim: 0, filter: 0, goal: 10, level: 'B1', remind: { on: false, hour: 19 }, pos: {}, langs: {}, pages: {} };
 // Eski sürümün ayarlarını da kabul eder
 export const withDefaults = (p) => ({ ...defaultPrefs, ...p, theme: p?.theme || (p?.night ? 'dark' : 'light') });

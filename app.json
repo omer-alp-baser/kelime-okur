@@ -12,7 +12,7 @@
         "backgroundColor": "#FFFFFF"
       }
     },
-    "plugins": [],
+    "plugins": [["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": true }]],
     "icon": "./assets/icon.png"
   }
 }

@@ -54,7 +54,7 @@ const GERMAN = /^(erste[rs]?|zweite[rs]?|dritte[rs]?|vierte[rs]?|fünfte[rs]?|se
 const JAPANESE = /^第([一二三四五六七八九十百0-9０-９]+)([章話節部回])/;
 const NUMERAL = /^[一二三四五六七八九十]{1,3}$/;
 
-function heading(text) {
+export function heading(text) {
   if (text.length >= 90) return null;
   let m = text.match(LATIN);
   if (m) return { kind: m[1].toLowerCase(), no: m[2].toLowerCase() };
