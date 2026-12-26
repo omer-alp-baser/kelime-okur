@@ -68,7 +68,7 @@ wait('Kitap Ekle', 90); shot('1-kitaplar')
 tap('Tekrar'); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
 tap('fond'); wait('Biliyorum'); shot('3-sozluk')
-tap('Kaydet'); swipe_up(); swipe_up(); tap('yellow renk'); back()
+tap('Kaydet'); swipe_up(); swipe_up(); tap('sari renk'); back()
 tap('Sonraki'); tap('Aa'); wait('Görünüm'); shot('4-ayarlar'); tap('Sepya'); back()
 # Sanal cihazda ses motoru olmayabilir: ya okuma başlamalı ya da uyarı çıkmalı
 tap('Sesli oku'); time.sleep(4); shot('10-sesli')
@@ -87,7 +87,7 @@ def reveal_up(text):
     for _ in range(6):
         if find(text): return
         swipe_up()
-reveal_up('Kendin seç')
+reveal_up('Günlük hatırlatma'); swipe_up()
 # Kaydırmalı seçiciler: hedef ve hatırlatma saati
 tap('+'); wait('Tamam'); shot('14-hedef'); tap('Tamam')
 reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün')
