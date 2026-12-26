@@ -93,7 +93,7 @@ tap('+'); wait('Tamam'); shot('14-hedef'); tap('Tamam')
 reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün')
 reveal_up('Kendin seç'); tap('Kendin seç'); wait('Tamam'); shot('15-saat'); tap('Tamam'); back(); wait('Kitap Ekle')
 # Alıntı kartı: biçimler ve galeriye PNG kaydı
-tap('Notlar'); tap('Kart'); wait('PNG olarak kaydet'); shot('16-kart')
+tap('Notlar'); tap('Kart'); wait('Alıntı kartı'); shot('16-kart')
 for style in ['Cam', 'Post-it', 'Defter', 'Manzara']:
     reveal_up(style); tap(style); shot('17-' + style)
 reveal_up('PNG olarak kaydet'); tap('PNG olarak kaydet'); wait('Galeriye kaydedildi', 60); tap('OK'); back(); tap('Kitaplar'); wait('Kitap Ekle')
