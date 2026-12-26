@@ -207,3 +207,10 @@ assert.strictEqual(pickRecording(list, { title: 'Dracula', lang: 'en' }), null);
 assert.strictEqual(pickRecording(list, { title: 'The Time Machine', lang: 'de' }).sections[0].url, 'https://x/1.mp3');
 assert(apiUrl('The Time Machine').includes('title=%5ETime%20Machine&'));
 console.log('Sesli kitap testleri geçti');
+
+// Ses dili yalnızca dil kodu olmalı
+copyFileSync('src/lang.js', `${dir}/lang-speech.mjs`);
+const { speechOf } = await import(pathToFileURL(dir + '/lang-speech.mjs'));
+for (const l of ['en', 'ja', 'de', 'fr', 'es']) assert.strictEqual(speechOf(l), l);
+assert.strictEqual(speechOf(undefined), 'en');
+console.log('Ses dili testleri geçti');

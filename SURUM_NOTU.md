@@ -1,11 +1,7 @@
-Sesli kitap indirme arka planda, yeni kapak tasarımları
-
-Yenilikler
-• Sesli kitap indirmesi uygulamadan çıksan da ekranı kapatsan da sürer; ilerleme bildirim çubuğunda görünür
-• İndirme penceresinde yüzde, bölüm sayısı ve tahmini süre
-• Kitap menüsünde "Kapak tasarımları": istediğin kitaba manzara seç
+Robot ses artık kitabın dilinde okuyor
 
 Düzeltmeler
-• Kapaklar varsayılan olarak yine düz renkli
-• Post-it ve defter kartlarında "Kelime Okur" yazısı artık taşmıyor
-• İnternet kesilince indirme baştan başlamıyor, kaldığı yerden sürüyor
+• İngilizce, Almanca, Fransızca, İspanyolca ve Japonca metinler Türkçe sesle okunmuyor; tarih ve sayılar da kitabın dilinde söyleniyor
+• Kelime "Dinle" düğmeleri de doğru dilde telaffuz ediyor
+
+Hâlâ Türkçe okuyorsa telefonun Ayarlar > Metin okuma bölümünden o dilin ses paketini indir.
