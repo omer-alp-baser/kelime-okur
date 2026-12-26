@@ -1,6 +1,6 @@
 // Altı çizilen cümleyi görsel karta çevirir: biçim, renk, manzara seçilir; PNG olarak kaydedilir
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 import { useFonts } from 'expo-font';
@@ -28,6 +28,7 @@ export default function CardStudio({ t, prefs, quote, onClose }) {
   const [room, setRoom] = useState(0);
   const [shrink, setShrink] = useState(1);
   const [done, setDone] = useState(null); // kaydedilen görsel
+  const [skip, setSkip] = useState(0); // defterde yazı ortalansın diye atlanan satır
   const ratio = RATIOS[shape];
   const width = Math.min(room, shape === '9:16' ? 300 : 420);
   const size = { width, height: Math.round(width * ratio) };
@@ -57,6 +58,20 @@ export default function CardStudio({ t, prefs, quote, onClose }) {
   // Yazı alana sığmıyorsa biraz küçültülür
   const space = style === 'scene' ? size.height * 0.5 : size.height;
   const fit = (e) => { if (e.nativeEvent.layout.height > space + 1 && shrink > 0.4) setShrink(shrink * 0.9); };
+  // Defterde bütün yazılar aynı satır aralığını kullanır ve çizgiler yazının tabanına göre çizilir
+  const ruled = style === 'book';
+  const line = PixelRatio.roundToNearestPixel(fontSize * 1.45);
+  const top = PixelRatio.roundToNearestPixel(h(70)); // ayracın altından başlar
+  // Satır kutusunda taban çizgisinin yeri: orta + (yükseliş - iniş) / 2 × punto
+  const baseline = line / 2 + fontSize * (font === 'Yomogi_400Regular' ? 0.44 : 0.33);
+  const rules = ruled ? { first: (top + baseline) / unit + 2, step: line / unit } : undefined;
+  const fitBook = (e) => {
+    const { height } = e.nativeEvent.layout;
+    if (top + height > size.height + 1 && shrink > 0.4) setShrink(shrink * 0.9);
+    else setSkip(Math.max(0, Math.floor((size.height - top - height) / 2 / line)));
+  };
+  // Telefonun yazı boyutu ayarı kartı bozmasın
+  const fixed = { allowFontScaling: false };
   const capture = () => captureRef(card, { format: 'png', quality: 1, width: 1080, height: Math.round(1080 * ratio) });
   const attempt = async (job, failed) => {
     setBusy(true);
@@ -73,14 +88,15 @@ export default function CardStudio({ t, prefs, quote, onClose }) {
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
           <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ alignItems: 'center' }}>
-            <View ref={card} collapsable={false} style={{ width: size.width, height: size.height, overflow: 'hidden', justifyContent: style === 'scene' ? 'flex-start' : 'center' }}>
-              {size.width > 0 && <Art style={style} color={color} scene={scene} time={time} height={scale} />}
-              <View style={style === 'scene' && { marginTop: size.height * 0.2, height: size.height * 0.5, justifyContent: 'center' }}>
-                <View onLayout={fit} style={[{ gap: 12 * unit * shrink }, pad, style === 'postit' && { transform: [{ rotate: '-2deg' }] }]}>
-                  <Text style={[text, { fontSize, lineHeight: fontSize * 1.4 }]}>“{quote.sentence}”</Text>
-                  <Text style={[text, { fontSize: 14 * unit * shrink, opacity: 0.75 }]}>— {quote.bookTitle}</Text>
-                  {!!quote.note && <Text style={[text, { fontSize: 14 * unit * shrink, fontStyle: 'italic' }]}>{quote.note}</Text>}
-                  <Text style={{ color: ink, opacity: 0.9, fontSize: 13 * unit * shrink, fontWeight: '700', textAlign: 'right', marginRight: h({ book: 60, postit: 36 }[style] || 0) }}>Kelime Okur</Text>
+            <View ref={card} collapsable={false} style={{ width: size.width, height: size.height, overflow: 'hidden', justifyContent: style === 'scene' || ruled ? 'flex-start' : 'center' }}>
+              {size.width > 0 && <Art style={style} color={color} scene={scene} time={time} height={scale} rules={rules} />}
+              <View style={[style === 'scene' && { marginTop: size.height * 0.2, height: size.height * 0.5, justifyContent: 'center' }, ruled && { marginTop: top + skip * line }]}>
+                <View key={ruled ? `book-${shape}-${fontSize}` : style} onLayout={ruled ? fitBook : fit}
+                  style={[{ gap: ruled ? 0 : 12 * unit * shrink }, pad, ruled && { paddingTop: 0 }, style === 'postit' && { transform: [{ rotate: '-2deg' }] }]}>
+                  <Text {...fixed} style={[text, { fontSize, lineHeight: ruled ? line : fontSize * 1.4 }]}>“{quote.sentence}”</Text>
+                  <Text {...fixed} style={[text, { fontSize: 14 * unit * shrink, opacity: 0.75 }, ruled && { lineHeight: line, marginTop: line }]}>— {quote.bookTitle}</Text>
+                  {!!quote.note && <Text {...fixed} style={[text, { fontSize: 14 * unit * shrink, fontStyle: 'italic' }, ruled && { lineHeight: line }]}>{quote.note}</Text>}
+                  <Text {...fixed} style={[{ color: ink, opacity: 0.9, fontSize: 13 * unit * shrink, fontWeight: '700', textAlign: 'right', marginRight: h({ book: 60, postit: 36 }[style] || 0) }, ruled && { lineHeight: line }]}>Kelime Okur</Text>
                 </View>
               </View>
             </View>

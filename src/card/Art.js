@@ -130,7 +130,9 @@ function Scene({ scene, time, H }) {
         <G>
           <Circle cx={70} cy={base - 110} r={32} fill={sun} />
           <Path d={`M 0 ${base - 5} Q 100 ${base - 60} 210 ${base - 20} T 360 ${base - 45} V ${H} H 0 Z`} fill={night ? '#3A2E24' : '#D7A85A'} />
-          {[[250, base - 35, 1], [320, base - 45, 0.68], [160, base - 30, 0.5]].map(([x, y, k]) => (
+          <Path d={`M 0 ${base + 35} Q 140 ${base} 360 ${base + 30} V ${H} H 0 Z`} fill={night ? '#2A2119' : '#B9813F'} />
+          {/* taban, ön tarlanın o noktadaki yüksekliğine gömülür */}
+          {[[250, base + 15, 1], [322, base + 24, 0.68], [160, base + 17, 0.5]].map(([x, y, k]) => (
             <G key={x} transform={`translate(${x} ${y}) scale(${k})`}>
               <Path d="M -26 10 L -19 -72 H 19 L 26 10 Z" fill={night ? '#B9B4C8' : '#FBF7EE'} />
               <Path d="M -22 -72 L 0 -98 L 22 -72 Z" fill="#6E4A38" />
@@ -144,7 +146,6 @@ function Scene({ scene, time, H }) {
               <Circle cy="-70" r="5" fill="#5A4032" />
             </G>
           ))}
-          <Path d={`M 0 ${base + 35} Q 140 ${base} 360 ${base + 30} V ${H} H 0 Z`} fill={night ? '#2A2119' : '#B9813F'} />
           {spots(24, 9).map(([a, b], i) => <Path key={i} d={`M ${a * W} ${H - 4 - b * 40} l 3 -12 l 3 12`} stroke="#F0CE7E" strokeWidth="1.5" fill="none" />)}
         </G>
       )}
@@ -158,11 +159,32 @@ function Scene({ scene, time, H }) {
           </G>
           <Circle cx={230} cy={base - 147} r={11} fill="#F6E7B0" />
           <Path d={`M 230 ${base - 147} v -8 m 0 8 h 6`} stroke="#3A2A20" strokeWidth="1.8" />
+          {/* Thames: rıhtım ve dalgalar */}
           <Rect y={base} width={W} height={H - base} fill={night ? '#10233F' : '#6D8CA6'} />
-          <Path d={`M 0 ${base + 18} h 360 v 9 h -360 Z M 0 ${base + 27} q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 q 30 34 60 0 v 40 h -10 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -20 q -20 -52 -40 0 h -10 Z`} fill={night ? '#2B2233' : '#8C6A58'} />
-          <Path d={`M 34 ${H - 8} V ${base - 25}`} stroke="#1F1B24" strokeWidth="4" />
-          <Circle cx={34} cy={base - 32} r={16} fill="#FFD36B" opacity="0.35" />
-          <Path d={`M 26 ${base - 40} h 16 l -3 16 h -10 Z`} fill="#FFD36B" stroke="#1F1B24" strokeWidth="2" />
+          <Rect y={base - 3} width={W} height="6" fill={night ? '#2A2436' : '#7C6A66'} />
+          {[20, 90, 165, 240, 310].map((x) => <Path key={x} d={`M ${x} ${base + 13} q 8 -4 16 0 t 16 0`} stroke="#FFF" strokeOpacity="0.5" strokeWidth="1.5" fill="none" />)}
+          {/* Düz taş köprü: kemerler, tabliye ve korkuluk */}
+          <Rect y={base + 37} width={W} height={H - base - 37} fill={night ? '#3C3040' : '#A88470'} />
+          {[0, 90, 180, 270].map((x) => (
+            <G key={x}>
+              <Path d={`M ${x + 12} ${H} V ${base + 70} Q ${x + 45} ${base + 38} ${x + 78} ${base + 70} V ${H} Z`} fill={night ? '#10233F' : '#6D8CA6'} />
+              <Path d={`M ${x + 28} ${H - 8} q 8 -4 16 0 t 16 0`} stroke="#FFF" strokeOpacity="0.45" strokeWidth="1.5" fill="none" />
+            </G>
+          ))}
+          <Rect y={base + 37} width={W} height="9" fill={night ? '#57465A' : '#C9A68C'} />
+          <Rect y={base + 23} width={W} height="14" fill={night ? '#10233F' : '#6D8CA6'} fillOpacity="0.35" />
+          {Array.from({ length: 30 }, (_, i) => <Rect key={i} x={4 + i * 12} y={base + 24} width="4" height="13" rx="2" fill={night ? '#8A7488' : '#6E5146'} />)}
+          <Rect y={base + 20} width={W} height="5" rx="2" fill={night ? '#B29BB0' : '#5A4036'} />
+          {/* Lambalar korkuluğun üstünde, ayakların hizasında */}
+          {[30, 330].map((x) => (
+            <G key={x}>
+              <Rect x={x - 6} y={base + 14} width="12" height="32" fill={night ? '#57465A' : '#8C6A58'} />
+              <Path d={`M ${x} ${base + 14} V ${base - 14}`} stroke="#1F1B24" strokeWidth="4" />
+              <Circle cx={x} cy={base - 22} r={15} fill="#FFD36B" opacity="0.35" />
+              <Path d={`M ${x - 8} ${base - 30} h 16 l -3 16 h -10 Z`} fill="#FFD36B" stroke="#1F1B24" strokeWidth="2" />
+              <Path d={`M ${x - 10} ${base - 30} l 10 -7 l 10 7 Z`} fill="#1F1B24" />
+            </G>
+          ))}
         </G>
       )}
       {scene === 'cappadocia' && (
@@ -200,7 +222,13 @@ const Quill = ({ x, y }) => (
   </G>
 );
 
-export default function Art({ style, color, scene, time, height: H }) {
+// Defter çizgileri: yazı varsa onun satırlarına oturur
+const ruledLines = (H, { first, step } = { first: 70, step: 30 }) => {
+  const from = first - Math.floor((first - 56) / step) * step;
+  return Array.from({ length: Math.max(0, Math.floor((H - 50 - from) / step) + 1) }, (_, i) => from + i * step);
+};
+
+export default function Art({ style, color, scene, time, height: H, rules }) {
   const night = color === '#2A2E37';
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
@@ -229,7 +257,7 @@ export default function Art({ style, color, scene, time, height: H }) {
             <LinearGradient id="gutter" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#000" stopOpacity="0.28" /><Stop offset="1" stopColor="#000" stopOpacity="0" /></LinearGradient>
           </Defs>
           <Rect x="8" y="14" width="42" height={H - 40} fill="url(#gutter)" />
-          {Array.from({ length: Math.floor((H - 100) / 30) }, (_, i) => <Path key={i} d={`M 40 ${70 + i * 30} H ${W - 34}`} stroke={night ? '#FFF' : '#7A6A4A'} strokeOpacity="0.14" />)}
+          {ruledLines(H, rules).map((y) => <Path key={y} d={`M 40 ${y} H ${W - 34}`} stroke={night ? '#FFF' : '#7A6A4A'} strokeOpacity="0.14" />)}
           <Path d={`M ${W - 70} 14 v 52 l 11 -10 l 11 10 v -52 Z`} fill="#B23A48" />
           <Quill x={W - 74} y={H - 40} />
           <G transform={`translate(30 ${H - 72})`}>

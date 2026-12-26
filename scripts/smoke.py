@@ -94,6 +94,15 @@ reveal_up('Açık'); tap('Açık'); reveal_up('Her gün'); wait('Her gün')
 reveal_up('Kendin seç'); tap('Kendin seç'); wait('Tamam'); shot('15-saat'); tap('Tamam'); back(); wait('Kitap Ekle')
 # Alıntı kartı: biçimler ve galeriye PNG kaydı
 tap('Notlar'); tap('Kart'); wait('Alıntı kartı'); shot('16-kart')
+# Defter çizgileri cihazın yazı ölçüleriyle hizalı mı: her boyutta görüntü alınır
+def top():
+    w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
+    for _ in range(4): adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.3)), str(w // 2), str(int(h * 0.9)), '200')
+    time.sleep(2)
+reveal_up('Defter'); tap('Defter')
+for shape in ['Kare', 'Dikey', 'Hikâye']:
+    reveal_up(shape); tap(shape); top(); shot('16-defter-' + shape)
+reveal_up('Dikey'); tap('Dikey'); top()
 for style in ['Cam', 'Post-it', 'Defter', 'Manzara']:
     reveal_up(style); tap(style); shot('17-' + style)
 for shape in ['Kare', 'Hikâye']:
