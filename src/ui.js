@@ -1,6 +1,6 @@
 // Ortak arayüz parçaları: ikonlar, düğmeler, kartlar, paneller, yükleniyor efekti
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import NightFilter from './NightFilter';
@@ -113,5 +113,14 @@ export const Choice = ({ t, label, icon, value, options, onChange }) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map(([v, name]) => <Button key={String(v)} t={t} small flex={options.length > 3 ? undefined : 1} ghost={v !== value} label={name} onPress={() => onChange(v)} />)}
     </View>
+  </View>
+);
+
+export const SearchBox = ({ t, value, onChange, placeholder }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, backgroundColor: t.card }}>
+    <Icon name="search" size={16} color={t.sub} />
+    <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={t.sub} accessibilityLabel={placeholder}
+      autoCorrect={false} style={{ flex: 1, paddingVertical: 8, color: t.text }} />
+    {!!value && <IconButton t={t} size={28} icon="x" name="Aramayı temizle" onPress={() => onChange('')} />}
   </View>
 );

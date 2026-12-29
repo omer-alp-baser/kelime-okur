@@ -50,3 +50,38 @@ export function matchSection(sections, contents, paragraphs, p) {
   while (index < sections.length - 1 && left >= sections[index].seconds) left -= sections[index++].seconds;
   return { index, exact: false };
 }
+
+// Bir ses bölümünün kitapta kapladığı paragraflar [ilk, son)
+export function sectionRange(sections, contents, paragraphs, index) {
+  if (sections.length < 2) return [0, paragraphs.length];
+  let starts = contents.length === sections.length ? contents.map((c) => c.i) : null;
+  if (!starts) {
+    const lines = paragraphs.map((p) => (p.length < 90 ? norm(p) : ''));
+    const found = sections.map((s) => lines.lastIndexOf(norm(s.title)));
+    if (found.every((i, n) => i >= 0 && norm(sections[n].title).length >= 8 && (!n || i > found[n - 1]))) starts = found;
+  }
+  if (starts) return [starts[index], starts[index + 1] ?? paragraphs.length];
+  // Başlık bulunamazsa süreyle orantılı bölünür
+  const total = sections.reduce((n, s) => n + s.seconds, 0) || 1;
+  const chars = paragraphs.reduce((n, p) => n + p.length, 0);
+  const at = (seconds) => {
+    let left = (seconds / total) * chars;
+    let i = 0;
+    while (i < paragraphs.length && left >= paragraphs[i].length) left -= paragraphs[i++].length;
+    return i;
+  };
+  const before = sections.slice(0, index).reduce((n, s) => n + s.seconds, 0);
+  return [at(before), index === sections.length - 1 ? paragraphs.length : Math.max(at(before) + 1, at(before + sections[index].seconds))];
+}
+
+// Kaydın saniyesine karşılık gelen yaklaşık yer. LibriVox girişleri için baştaki birkaç saniye sayılmaz.
+export function followPosition([from, to], paragraphs, time, seconds) {
+  const intro = Math.min(20, seconds * 0.05);
+  const ratio = Math.min(1, Math.max(0, (time - intro) / (seconds - intro || 1)));
+  let chars = 0;
+  for (let i = from; i < to; i++) chars += paragraphs[i].length;
+  let left = ratio * chars;
+  let p = from;
+  while (p < to - 1 && left >= paragraphs[p].length) left -= paragraphs[p++].length;
+  return { p, char: Math.min(Math.floor(left), (paragraphs[p]?.length || 1) - 1) };
+}

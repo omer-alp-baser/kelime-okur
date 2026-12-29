@@ -23,3 +23,5 @@ export const startAudio = () => [];
 export const audioStatus = () => [];
 export const audioUri = () => '';
 export const deleteAudio = async () => {};
+export const pickFolder = async () => ({ uri: 'web', name: 'İndirilenler' });
+export const writeBackup = () => {};

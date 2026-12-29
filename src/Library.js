@@ -2,15 +2,12 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AudioModal from './AudioModal';
 import Cover from './Cover';
-import { COLORS, SCENES } from './card/styles';
+import { SCENES, nextTime, timeName } from './card/styles';
+import { matches } from './search';
 import { difficultyLabel } from './unknown';
 import { streak } from './stats';
 import { day } from './srs';
-import { Button, Card, Choice, Icon, IconButton, Label, SERIF, Sheet, Title } from './ui';
-
-// Seçili tasarıma her dokunuşta sıradaki zamana geçilir: gündüz → gün batımı → gece
-const TIMES = COLORS.scene.map(([name, time]) => ({ name, time }));
-const nextTime = (time) => TIMES[(TIMES.findIndex((x) => x.time === time) + 1) % TIMES.length].time;
+import { Button, Card, Choice, Icon, IconButton, Label, SERIF, SearchBox, Sheet, Title } from './ui';
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
@@ -21,12 +18,15 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
   const [name, setName] = useState('');
   const [listening, setListening] = useState(null);
   const [designs, setDesigns] = useState(false);
+  const [query, setQuery] = useState('');
   const audible = books.find((b) => b.id === listening && b.audio);
   const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
 
   const tags = [...new Set(books.map((b) => b.tag).filter(Boolean))];
   const shelves = [['all', 'Tümü'], ...STATUSES, ...tags.map((x) => [`#${x}`, x])];
-  const visible = books.filter((b) => shelf === 'all' || (shelf[0] === '#' ? b.tag === shelf.slice(1) : (b.status || 'todo') === shelf));
+  const found = (b) => matches(query, b.title, b.tag);
+  const visible = books.filter((b) => found(b) && (shelf === 'all' || (shelf[0] === '#' ? b.tag === shelf.slice(1) : (b.status || 'todo') === shelf)));
+  const examples = shelf === 'all' ? samples.filter(found) : [];
   const edited = books.find((b) => b.id === editing);
 
   const book = (b) => {
@@ -59,9 +59,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.line }}>
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, padding: 2 }}>
-          <Image source={require('../assets/mark.png')} style={{ width: 34, height: 34 }} resizeMode="contain" />
-        </View>
+        <Image source={require('../assets/mark.png')} style={{ width: 48, height: 48 }} resizeMode="contain" />
         <Title t={t} style={{ flex: 1, fontSize: 21 }}>Kelime Okur</Title>
         <IconButton t={t} icon="bar-chart-2" name="İstatistik" onPress={onStats} />
         <IconButton t={t} icon="search" name="Kitap bul" onPress={onDiscover} />
@@ -89,10 +87,12 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {shelves.map(([v, name]) => <Button key={v} t={t} small ghost={shelf !== v} label={name} onPress={() => setShelf(v)} />)}
         </ScrollView>
-        {visible.length === 0 && <Text style={{ color: t.sub }}>{books.length ? 'Bu rafta kitap yok. Kitabın üç nokta düğmesinden rafını seçebilirsin.' : 'Henüz kitap eklemedin. “Kitap Ekle”ye dokun ya da yukarıdaki aramadan ücretsiz klasik indir.'}</Text>}
+        <SearchBox t={t} value={query} onChange={setQuery} placeholder="Kitaplarında ara" />
+        {!!query && visible.length + examples.length === 0 && <Text style={{ color: t.sub }}>Aramana uyan kitap yok.</Text>}
+        {!query && visible.length === 0 && <Text style={{ color: t.sub }}>{books.length ? 'Bu rafta kitap yok. Kitabın üç nokta düğmesinden rafını seçebilirsin.' : 'Henüz kitap eklemedin. “Kitap Ekle”ye dokun ya da yukarıdaki aramadan ücretsiz klasik indir.'}</Text>}
         {visible.map(book)}
-        {shelf === 'all' && <Label t={t}>Örnek hikâyeler</Label>}
-        {shelf === 'all' && samples.map(book)}
+        {examples.length > 0 && <Label t={t}>Örnek hikâyeler</Label>}
+        {examples.map(book)}
         <Text style={{ textAlign: 'center', color: t.sub, marginTop: 8 }}>Yapımcı: Ömer Alp Başer</Text>
       </ScrollView>
 
@@ -127,7 +127,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
                         <Cover book={{ ...edited, design: id, designTime: time }} width={60} />
                       </View>
                       <Text numberOfLines={1} style={{ color: t.sub, fontSize: 11 }}>{label}</Text>
-                      {chosen && !!id && <Text style={{ color: t.accent, fontSize: 11, fontWeight: '700' }}>{TIMES.find((x) => x.time === time).name}</Text>}
+                      {chosen && !!id && <Text style={{ color: t.accent, fontSize: 11, fontWeight: '700' }}>{timeName(time)}</Text>}
                     </Pressable>
                   );
                 })}

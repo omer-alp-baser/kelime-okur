@@ -10,7 +10,9 @@ import { Button, IconButton } from './ui';
 
 const SLEEP = [['Kapalı', 0], ['15 dk', 15], ['30 dk', 30], ['45 dk', 45], ['60 dk', 60], ['Bölüm sonu', 'end']];
 
-export default function AudioBar({ t, book, from, onSave, onRobot }) {
+const REPEATS = { off: 'Tekrar: Kapalı', last: 'Son 15 sn', section: 'Tekrar: Bölüm' };
+
+export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follow, onFollow }) {
   const { sections } = book.audio;
   const [sources] = useState(() => sections.map((_, i) => ({ uri: audioUri(book.id, i) })));
   const player = useAudioPlaylist({ sources });
@@ -23,6 +25,10 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
   const started = useRef(false);
   const art = useRef(null);
   const artwork = useRef(null); // kilit ekranındaki kapak resmi
+  const [repeat, setRepeat] = useState('off'); // 'off' | 'last' (son 15 sn) | 'section'
+  const loop = useRef(null); // tekrar edilen aralık { from, to }
+  const tick = useRef(onTick);
+  tick.current = onTick;
 
   const about = (index) => ({ title: sections[index].title, artist: book.title, albumTitle: 'Kelime Okur', ...(artwork.current && { artworkUrl: artwork.current }) });
   useEffect(() => {
@@ -45,8 +51,11 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
     // Arka planda zamanlayıcılar durduğu için her şey oynatıcının bildirimleriyle yapılır
     const listener = player.addListener('playlistStatusUpdate', (s) => {
       if (!started.current) return;
+      tick.current?.({ index: s.currentIndex, time: s.currentTime, duration: s.duration });
+      if (loop.current && s.currentTime >= loop.current.to) player.seekTo(loop.current.from);
       if (timer.current.until && Date.now() >= timer.current.until) { timer.current = { sleep: 0, until: 0 }; setSleep(0); player.pause(); }
       if (s.currentIndex !== position.current.index) {
+        if (loop.current) { loop.current = null; setRepeat('off'); }
         position.current = { index: s.currentIndex, time: s.currentTime };
         saved.current = 0;
         player.updateLockScreenMetadata?.(about(s.currentIndex));
@@ -60,16 +69,27 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
     return () => { gone = true; listener.remove(); onSave(position.current); };
   }, []);
 
+  const repeatAs = (mode) => {
+    const at = status.currentTime;
+    loop.current = mode === 'last' ? { from: Math.max(0, at - 15), to: Math.max(2, at) } : null;
+    if (loop.current) player.seekTo(loop.current.from);
+    player.loop = mode === 'section' ? 'single' : 'none';
+    // Bölüm tekrar ederken "bölüm sonunda uyu" hiç gerçekleşmez
+    if (mode === 'section' && timer.current.sleep === 'end') choose(0);
+    setRepeat(mode);
+  };
+  const unloop = () => { if (loop.current) { loop.current = null; setRepeat('off'); } };
   const choose = (value) => {
+    if (value === 'end' && repeat === 'section') { player.loop = 'none'; setRepeat('off'); }
     timer.current = { sleep: value, until: typeof value === 'number' && value ? Date.now() + value * 60000 : 0 };
     setSleep(value);
     setOpen(false);
   };
-  const go = (index) => { timer.current.sleep === 'end' && choose(0); player.skipTo(index); player.play(); };
+  const go = (index) => { unloop(); timer.current.sleep === 'end' && choose(0); player.skipTo(index); player.play(); };
   // Hız kilit ekranından da değişebildiği için oynatıcıdan okunur
   const rate = Math.round((status.playbackRate || 1) * 100) / 100;
   const speed = (value) => { player.playbackRate = value; };
-  const seek = (by) => player.seekTo(Math.max(0, status.currentTime + by));
+  const seek = (by) => { unloop(); player.seekTo(Math.max(0, status.currentTime + by)); };
   const index = status.currentIndex || 0;
   return (
     <View style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}>
@@ -93,6 +113,8 @@ export default function AudioBar({ t, book, from, onSave, onRobot }) {
       <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Button t={t} small ghost label={`Hız ${rate}×`} onPress={() => speed({ 1: 1.25, 1.25: 0.8, 0.8: 1 }[rate])} />
         <Button t={t} small ghost={!sleep} icon="moon" label={sleep === 'end' ? 'Bölüm sonu' : sleep ? `${sleep} dk` : 'Uyku'} onPress={() => setOpen(!open)} />
+        <Button t={t} small ghost={repeat === 'off'} icon="repeat" label={REPEATS[repeat]} onPress={() => repeatAs({ off: 'last', last: 'section', section: 'off' }[repeat])} />
+        <Button t={t} small ghost={!follow} icon="crosshair" label={follow ? 'Takip açık' : 'Yeri takip et'} onPress={onFollow} />
         <Button t={t} small ghost icon="cpu" label="Robot ses" onPress={onRobot} />
       </View>
       {open && (

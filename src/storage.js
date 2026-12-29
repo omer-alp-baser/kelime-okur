@@ -55,3 +55,16 @@ export async function deleteAudio(id, ids = []) {
   Downloader.deleteDir(`audio-${id}`);
   if (oldDir(id).exists) oldDir(id).delete();
 }
+
+// Otomatik yedek: kullanıcının seçtiği klasöre günde bir dosya yazılır, son üçü saklanır
+export async function pickFolder() {
+  const dir = await Directory.pickDirectoryAsync();
+  return { uri: dir.uri, name: decodeURIComponent(dir.uri).split(/[/:]/).filter(Boolean).pop() };
+}
+export function writeBackup(uri, name, text) {
+  const dir = new Directory(uri);
+  const mine = () => dir.list().filter((f) => /^kelime-okur-yedek-\d{4}-\d\d-\d\d.*\.json$/.test(f.name));
+  mine().filter((f) => f.name === name).forEach((f) => f.delete());
+  dir.createFile(name, 'application/json').write(text);
+  mine().sort((a, b) => (a.name < b.name ? 1 : -1)).slice(3).forEach((f) => f.delete());
+}

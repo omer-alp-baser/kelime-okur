@@ -12,3 +12,7 @@ export const COLORS = {
   glass: [['Siyah', '#000000', '#FFFFFF'], ['Lacivert', '#0B1B3A', '#FFFFFF'], ['Bordo', '#3B0D18', '#FFFFFF'], ['Orman', '#0E2A1F', '#FFFFFF']],
   scene: [['Gündüz', 'day', '#2A2A33'], ['Gün batımı', 'dusk', '#3A1F2B'], ['Gece', 'night', '#FFFFFF']],
 };
+
+// Seçili manzaraya her dokunuşta sıradaki zamana geçilir: gündüz → gün batımı → gece
+export const timeName = (time) => COLORS.scene.find((x) => x[1] === time)[0];
+export const nextTime = (time) => COLORS.scene[(COLORS.scene.findIndex((x) => x[1] === time) + 1) % COLORS.scene.length][1];

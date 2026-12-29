@@ -28,3 +28,9 @@ export async function shareNotes(notes, kind) {
 
 export const shareImage = (uri) => Sharing.shareAsync(uri, { mimeType: 'image/png' });
 export const shareText = (message) => Share.share({ message });
+
+// Anki'nin "Dosyadan içe aktar" özelliğinin okuduğu sekmeyle ayrılmış metin: ön yüz, arka yüz
+const cell = (s) => escape(String(s || '')).replace(/\s+/g, ' ');
+export const ankiText = (cards) => '#separator:tab\n#html:true\n' + cards.map((c) =>
+  `${cell(c.word)}\t${[c.reading && cell(c.reading), cell(c.meaning), c.sentence && `<i>${cell(c.sentence)}</i>`].filter(Boolean).join('<br>')}`).join('\n') + '\n';
+export const shareAnki = (cards) => shareFile('kelime-okur-anki.txt', ankiText(cards), 'text/plain');

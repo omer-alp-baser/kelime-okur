@@ -64,6 +64,8 @@ for _ in range(60):
     if adb('shell', 'pidof', P).strip(): break
     time.sleep(1)
 time.sleep(8)
+# İlk açılış tanıtımı
+wait('Kitabını ekle', 90); shot('0-tanitim'); tap('Atla')
 wait('Kitap Ekle', 90); shot('1-kitaplar')
 tap('Tekrar'); tap('Kelimeler'); tap('Notlar'); wait('Henüz not yok')
 tap('Kitaplar'); tap('Lighthouse'); wait('1 / '); shot('2-okuyucu')
@@ -75,9 +77,9 @@ tap('Sesli oku'); time.sleep(4); shot('10-sesli')
 if find('Seslendirme yapılamadı'):
     tap('OK')
 else:
-    wait('Yavaş'); tap('Durdur')
+    wait('Yavaş'); tap('Tekrar: Kapalı'); wait('Tekrar: Cümle'); tap('Durdur')
 tap('İçindekiler'); tap('Okumadan önce'); wait('Karta ekle', 60); shot('11-hazirlik'); tap('Karta ekle'); back()
-tap('İçindekiler'); wait('Yer imleri'); back()
+tap('İçindekiler'); wait('Tahmini bitirme'); tap('Karakterler ve yerler'); wait('Büyük harfli', 60); shot('30-adlar'); back()
 back(); wait('Kitap Ekle')
 # Tekrar oyunu ve istatistik ekranı; bildirim modülü de denenir
 tap('Tekrar'); tap('Çoktan seçmeli'); wait('Alıştırma'); shot('12-oyun'); tap('Kitaplar')
@@ -223,7 +225,11 @@ for metin in ['Kelime Okur', 'Bugün 0 / 10 dk']:
         fail(f'widget icinde "{metin}" yok')
 print('EKRAN widget:', [n.get('text') for n in nodes() if n.get('text')])
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(3)
-tap('Aylık okuma karnesi'); wait('Okuma karnesi'); shot('28-karne'); back(); back()
+shot('31-istatistik')
+tap('Aylık ve yıllık karne'); wait('Okuma karnesi'); shot('28-karne'); back(); back()
+# Başka uygulamadan paylaşılan metin kitap olarak eklenmeli (uygulama açıkken)
+adb('shell', "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'PaylasimDenemesi' -n " + P + "/.MainActivity")
+wait('Kitaplığa eklendi', 40); shot('32-paylasim'); tap('OK'); wait('PaylasimDenemesi')
 tap('Deneme sesli kitap'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
 tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); wait('Gün batımı'); tap('Tasarım: Alpler'); wait('Gece'); shot('23-gece'); back()
 print('BASARILI')

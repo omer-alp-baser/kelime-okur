@@ -236,3 +236,40 @@ assert.strictEqual(monthKey(-1, new Date(2026, 0, 15)), '2025-12');
 const rep = monthReport({ '2026-12-01': { seconds: 3600, added: 5, reviews: 2 }, '2026-11-30': { seconds: 60, added: 1, reviews: 0 } }, [{ title: 'A', status: 'done', doneAt: '2026-12-02' }, { title: 'B', status: 'done' }], '2026-12');
 assert.deepStrictEqual([rep.title, rep.minutes, rep.words, rep.days, rep.books.length], ['Aralık 2026', 60, 5, 1, 1]);
 console.log('v3.0 testleri geçti');
+
+// v4.0: seri dondurma, takvim, arama, süre tahmini, adlar, sesi takip, paylaşım, Anki
+for (const m of ['search', 'pace', 'names', 'article', 'badges']) {
+  writeFileSync(`${dir}/${m}-4.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./stats'", "'./stats.mjs'"));
+}
+const v4 = async (m) => import(pathToFileURL(`${dir}/${m}-4.mjs`));
+const { history, monthDays } = await import(pathToFileURL(dir + '/stats.mjs'));
+const read = (days) => Object.fromEntries(days.map((d) => [`2026-01-${String(d).padStart(2, '0')}`, { seconds: 90, added: 0, reviews: 0 }]));
+let h = history(read([1, 2, 3, 4, 5, 6, 7, 9]), new Date(2026, 0, 9));
+assert.deepStrictEqual([h.streak, h.freezes, h.frozen], [8, 0, ['2026-01-08']]);
+h = history(read([1, 2, 3, 4, 5, 6, 7]), new Date(2026, 0, 11));
+assert.strictEqual(h.streak, 0);
+assert.strictEqual(h.best, 7);
+assert.strictEqual(monthDays(0, new Date(2026, 11, 15)).filter(Boolean).length, 31);
+assert.strictEqual(monthDays(0, new Date(2026, 11, 15)).indexOf('2026-12-01'), 1);
+const { matches } = await v4('search');
+assert(matches('isik', 'IŞIK') && matches('miser', 'Les Misérables') && matches('', 'x') && !matches('z', 'abc'));
+const { badges } = await v4('badges');
+assert(badges(read([1, 2, 3]), [{ status: 'done' }], 12, new Date(2026, 0, 3)).filter((b) => b.earned).map((b) => b.id).join() === 'book1,word10,streak3');
+const { minutesLeft, daysLeft } = await v4('pace');
+assert.strictEqual(minutesLeft(['x'.repeat(825), 'y'.repeat(825)], 0), 2);
+assert.strictEqual(daysLeft(100, [], 10), 10);
+const { findNames } = await v4('names');
+const tale = ['Yesterday Clara walked to London. The rain fell on Clara as she spoke with Mr. Gray.', 'In London the people knew Clara well, and old Mr. Gray lived in London too. The end.'];
+const found = findNames(tale);
+assert.deepStrictEqual(found.people.map((x) => x.name), ['Clara', 'Gray']);
+assert.deepStrictEqual(found.places.map((x) => x.name), ['London']);
+const { articleOf, textOf } = await v4('article');
+assert.deepStrictEqual(articleOf('<title>T</title><nav><p>menu menu menu menu menu menu menu</p></nav><article><p>Hello &amp; welcome to this <b>long</b> article text.</p></article>'), { title: 'T', paragraphs: ['Hello & welcome to this long article text.'] });
+assert.strictEqual(textOf('One\n\nTwo').paragraphs.length, 2);
+const { sectionRange, followPosition } = await import(pathToFileURL(dir + '/match.mjs'));
+const paras = ['a'.repeat(100), 'b'.repeat(100), 'c'.repeat(100), 'd'.repeat(100)];
+const two = [{ title: 'x', seconds: 100 }, { title: 'y', seconds: 100 }];
+assert.deepStrictEqual(sectionRange(two, [], paras, 1), [2, 4]);
+assert.deepStrictEqual(sectionRange(two, [{ i: 1 }, { i: 3 }], paras, 0), [1, 3]);
+assert.strictEqual(followPosition([0, 4], paras, 60, 100).p, 2);
+console.log('v4.0 testleri geçti');

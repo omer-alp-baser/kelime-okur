@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Pressable, Text, View } from 'react-native';
+import { Alert, AppState, BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
 import * as store from './src/storage';
+import Intro from './src/Intro';
+import { listenShared } from './src/incoming';
+import { articleOf, textOf } from './src/article';
 import { paginate, parseEpub, parseText } from './src/parse';
 import { parseMobi } from './src/mobi';
 import { fetchWithTimeout } from './src/gutenberg';
@@ -139,7 +142,10 @@ export default function App() {
 
   const importBook = () => run(async () => {
     const asset = await pick();
-    if (!asset) return;
+    if (asset) await importAsset(asset);
+  });
+
+  const importAsset = async (asset) => {
     await show('Kitap yükleniyor…');
     const type = asset.name.match(/\.(epub|txt|zip|pdf|mobi|azw3|azw|prc)$/i)?.[1].toLowerCase();
     const name = asset.name;
@@ -162,7 +168,26 @@ export default function App() {
       return addBook(name, paragraphs, title, cover);
     }
     throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT, ZIP');
+  };
+
+  // Paylaşılan metin doğrudan, bağlantı ise sayfadaki yazı alınarak kitap olarak eklenir
+  const addShared = (value) => run(async () => {
+    await show('Paylaşılan ekleniyor…');
+    const link = value.match(/^https?:\/\/\S+$/)?.[0];
+    const { title, paragraphs } = link ? articleOf(await fetchWithTimeout(link, 30000)) : textOf(value);
+    if (link && paragraphs.length < 2) throw new Error('Bu sayfada okunacak yazı bulunamadı. Metni seçip “Paylaş” ile gönderebilirsin.');
+    await addBook(title || 'Paylaşılan yazı', paragraphs, title);
+    setBook(null); setDiscover(false); setTab('library');
+    Alert.alert('Kitaplığa eklendi', title);
+  }, 'Paylaşılan eklenemedi');
+  const addSharedFile = (asset) => run(async () => {
+    await importAsset(asset);
+    setBook(null); setDiscover(false); setTab('library');
+    Alert.alert('Kitaplığa eklendi', asset.name);
   });
+  const shared = useRef({});
+  shared.current = { addShared, addSharedFile };
+  useEffect(() => (ready ? listenShared((v) => shared.current.addShared(v), (a) => shared.current.addSharedFile(a)) : undefined), [ready]);
 
   const download = (r) => run(async () => {
     await show('Kitap indiriliyor…');
@@ -176,14 +201,42 @@ export default function App() {
     Alert.alert('Eklendi', r.title);
   });
 
+  const backupData = async () => {
+    const full = [];
+    for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
+    return { app: 'kelime-okur', version: 1, books: full.map(({ cover, audioReady, audioIds, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
+  };
   const backup = () => run(async () => {
     setSettings(false);
     await show('Yedek hazırlanıyor…');
-    const full = [];
-    for (const b of books) full.push({ ...b, paragraphs: await store.loadBook(b.id) });
-    const data = { app: 'kelime-okur', version: 1, books: full.map(({ cover, audioReady, audioIds, ...b }) => b), words: saved, known, notes, bookmarks, pos: prefs.pos, stats };
+    const data = await backupData();
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
   }, 'Yedek alınamadı');
+
+  const autoBackup = async (folder = prefs.backupDir, force = false) => {
+    if (!folder || (!force && day(0, new Date(prefs.backupAt || 0)) === day())) return;
+    try {
+      store.writeBackup(folder.uri, `kelime-okur-yedek-${day()}.json`, JSON.stringify(await backupData()));
+      changePrefs({ backupAt: Date.now(), backupError: false });
+    } catch (e) {
+      console.log('Otomatik yedek:', String(e?.message || e));
+      changePrefs({ backupError: true });
+    }
+  };
+  const latest = useRef(autoBackup);
+  latest.current = autoBackup;
+  useEffect(() => {
+    if (!ready) return undefined;
+    latest.current();
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'inactive') latest.current(); });
+    return () => sub.remove();
+  }, [ready]);
+  const chooseFolder = async () => {
+    let folder;
+    try { folder = await store.pickFolder(); } catch { return; } // vazgeçildi
+    changePrefs({ backupDir: folder, backupError: false });
+    await autoBackup(folder, true);
+  };
 
   const restore = () => run(async () => {
     setSettings(false);
@@ -364,7 +417,7 @@ export default function App() {
             position={prefs.pos[book.id] || 0} onPosition={(p) => setPrefs((x) => ({ ...x, pos: { ...x.pos, [book.id]: p } }))}
             onProgress={(progress) => updateBook(book.id, { progress })}
             onBook={(change) => { updateBook(book.id, change); setBook((x) => x && { ...x, ...change }); }}
-            onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown}
+            onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown} stats={stats}
             onWord={setSelection} onBack={() => setBook(null)} />
         ) : discover ? (
           <Discover t={t} onMeasure={measure} onBack={() => setDiscover(false)} onDownload={download} />
@@ -402,18 +455,20 @@ export default function App() {
         )}
         {settings && !book && (
           <Settings t={t} prefs={prefs} onChange={changePrefs} onClose={() => setSettings(false)}>
-            <About t={t} onBackup={backup} onRestore={restore} />
+            <About t={t} prefs={prefs} onBackup={backup} onRestore={restore} onFolder={chooseFolder} onStopAuto={() => changePrefs({ backupDir: null })}
+              onIntro={() => { setSettings(false); changePrefs({ seenIntro: false }); }} />
           </Settings>
         )}
         {showReport && !book && <ReportCard t={t} prefs={prefs} stats={stats} books={books} onClose={() => setShowReport(false)} />}
         {showStats && !showReport && !book && (
-          <Stats t={t} prefs={prefs} stats={stats} onReport={() => setShowReport(true)} learned={saved.length + known.length} onChange={changePrefs} onClose={() => setShowStats(false)}
+          <Stats t={t} prefs={prefs} stats={stats} books={books} onReport={() => setShowReport(true)} learned={saved.length + known.length} onChange={changePrefs} onClose={() => setShowStats(false)}
             onRemind={async (remind) => {
               if (remind.on && !(await askPermission().catch(() => false))) return false;
               changePrefs({ remind });
               return true;
             }} />
         )}
+        {ready && !prefs.seenIntro && !book && <Intro t={t} onDone={() => changePrefs({ seenIntro: true })} />}
         {!!busy && <Busy t={t} label={busy} />}
         {pdfJob && <PdfExtractor job={pdfJob} onDone={pdfJob.onDone} onError={pdfJob.onError} />}
         <WordSheet t={t} prefs={prefs} selection={selection} saved={saved} known={known} note={note}

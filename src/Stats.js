@@ -3,10 +3,12 @@ import { Alert, Modal, ScrollView, Text, View, Platform } from 'react-native';
 import { pinWidget } from './widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NightFilter from './NightFilter';
-import { EMPTY_DAY, streak, totals, week } from './stats';
+import { EMPTY_DAY, history, isActive, monthDays, totals, week } from './stats';
+import { badges } from './badges';
+import { MONTHS, monthKey } from './report';
 import { day } from './srs';
 import Wheel from './Wheel';
-import { Button, Card, Choice, IconButton, Label, Sheet, Title } from './ui';
+import { Button, Card, Choice, Icon, IconButton, Label, Sheet, Title } from './ui';
 
 const GOALS = [5, 10, 20, 30, 60];
 const HOURS = [9, 13, 19];
@@ -16,7 +18,7 @@ const duration = (m) => [m >= 60 && `${Math.floor(m / 60)} sa`, (m % 60 || m < 6
 
 const DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
-export default function Stats({ t, prefs, stats, learned, onReport, onChange, onRemind, onClose }) {
+export default function Stats({ t, prefs, stats, books, learned, onReport, onChange, onRemind, onClose }) {
   const insets = useSafeAreaInsets();
   const today = { ...EMPTY_DAY, ...stats[day()] };
   const minutes = Math.floor(today.seconds / 60);
@@ -32,6 +34,10 @@ export default function Stats({ t, prefs, stats, learned, onReport, onChange, on
   );
   const [picker, setPicker] = useState(null); // { kind: 'time' | 'goal', hour, minute }
   const at = { hour: 19, minute: 0, ...prefs.remind };
+  const run = history(stats);
+  const [month, setMonth] = useState(0); // 0: bu ay, -1: geçen ay…
+  const shown = monthKey(month);
+  const earned = badges(stats, books, learned);
   const preset = at.minute === 0 && HOURS.includes(at.hour);
   const custom = !GOALS.includes(goal);
   const set = (change) => setPicker((p) => ({ ...p, ...change }));
@@ -60,14 +66,18 @@ export default function Stats({ t, prefs, stats, learned, onReport, onChange, on
               <View style={{ height: 10, borderRadius: 5, opacity: today.seconds ? 1 : 0, width: `${Math.min(100, (today.seconds / (goal * 60)) * 100)}%`, backgroundColor: t.accent }} />
             </View>
           </Card>
-          <Button t={t} icon="award" label="Aylık okuma karnesi" onPress={onReport} />
+          <Button t={t} icon="award" label="Aylık ve yıllık karne" onPress={onReport} />
           {Platform.OS === 'android' && <Button t={t} ghost icon="layout" label="Widget'ı ana ekrana ekle" onPress={() => { if (!pinWidget()) Alert.alert('Widget', 'Ana ekranda boş bir yere basılı tutup Widget\'lar listesinden Kelime Okur\'u seç.'); }} />}
           <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={prefs.level} options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v) => [v, v])} onChange={(level) => onChange({ level })} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {number(streak(stats), 'Gün üst üste')}
+            {number(run.streak, 'Gün üst üste')}
             {number(today.added, 'Bugün eklenen kelime')}
             {number(today.reviews, 'Bugünkü tekrar')}
           </View>
+          <Card t={t} style={{ gap: 4 }}>
+            <Label t={t} icon="shield">Seri dondurma hakkı: {run.freezes} / 2</Label>
+            <Text style={{ color: t.sub, fontSize: 12 }}>Her 7 çalışma günü bir hak kazandırır. Bir gün kaçırırsan hak kendiliğinden kullanılır, serin bozulmaz.</Text>
+          </Card>
           <Card t={t} style={{ gap: 10 }}>
             <Label t={t} icon="bar-chart-2">Son 7 gün (dakika)</Label>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 130 }}>
@@ -97,6 +107,43 @@ export default function Stats({ t, prefs, stats, learned, onReport, onChange, on
               <Text style={{ color: t.sub }}>Her gün bu saatte, bekleyen kartın varsa bildirim gelir. Telefon pil tasarrufu için birkaç dakika geciktirebilir.</Text>
             </>
           )}
+          <Card t={t} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <IconButton t={t} size={32} icon="chevron-left" name="Önceki ay" onPress={() => setMonth(month - 1)} />
+              <View style={{ flex: 1, alignItems: 'center' }}><Label t={t} icon="calendar">{MONTHS[Number(shown.slice(5)) - 1]} {shown.slice(0, 4)}</Label></View>
+              <IconButton t={t} size={32} icon="chevron-right" name="Sonraki ay" disabled={month === 0} onPress={() => setMonth(month + 1)} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d) => <Text key={d} style={{ width: `${100 / 7}%`, textAlign: 'center', color: t.sub, fontSize: 11 }}>{d}</Text>)}
+              {monthDays(month).map((key, i) => {
+                const done = key && stats[key]?.seconds >= goal * 60;
+                const some = key && !done && isActive(stats[key]);
+                const frozen = key && run.frozen.includes(key);
+                return (
+                  <View key={key || `x${i}`} style={{ width: `${100 / 7}%`, padding: 2 }}>
+                    <View style={{ height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: key === day() || frozen ? 1.5 : 0, borderStyle: frozen ? 'dashed' : 'solid', borderColor: t.accent, backgroundColor: done ? t.accent : some ? t.soft : 'transparent' }}>
+                      {!!key && <Text style={{ color: done ? t.onAccent : t.text, fontSize: 12 }}>{Number(key.slice(8))}</Text>}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={{ color: t.sub, fontSize: 12 }}>Koyu: hedef tamam · Soluk: çalışıldı · Kesikli çerçeve: seri donduruldu</Text>
+          </Card>
+          <Card t={t} style={{ gap: 8 }}>
+            <Label t={t} icon="award">Rozetler ({earned.filter((b) => b.earned).length} / {earned.length})</Label>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {earned.map((b) => (
+                <View key={b.id} style={{ width: '33.33%', alignItems: 'center', gap: 3, paddingVertical: 8, opacity: b.earned ? 1 : 0.45 }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: b.earned ? t.accent : t.soft }}>
+                    <Icon name={b.icon} size={20} color={b.earned ? t.onAccent : t.sub} />
+                  </View>
+                  <Text style={{ color: t.text, fontSize: 12, textAlign: 'center' }}>{b.name}</Text>
+                  <Text style={{ color: t.sub, fontSize: 11 }}>{b.earned ? 'Kazanıldı' : b.progress}</Text>
+                </View>
+              ))}
+            </View>
+          </Card>
         </ScrollView>
         {picker && (
           <Sheet t={t} prefs={prefs} title={picker.kind === 'time' ? 'Hatırlatma saati' : 'Günlük hedefin'} onClose={() => setPicker(null)}>

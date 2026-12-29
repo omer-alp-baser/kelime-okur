@@ -6,7 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import Art from './card/Art';
 import { saveImage } from './card/save';
 import SavedNotice from './card/SavedNotice';
-import { SCENES } from './card/styles';
+import { SCENES, nextTime, timeName } from './card/styles';
 import { shareImage } from './export';
 import NightFilter from './NightFilter';
 import { monthKey, monthReport } from './report';
@@ -16,10 +16,11 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
   const insets = useSafeAreaInsets();
   const [offset, setOffset] = useState(0);
   const [scene, setScene] = useState('cappadocia');
+  const [time, setTime] = useState('dusk');
   const [width, setWidth] = useState(0);
   const [done, setDone] = useState(null);
   const card = useRef(null);
-  const r = monthReport(stats, books, monthKey(offset));
+  const r = monthReport(stats, books, offset === 'year' ? monthKey().slice(0, 4) : monthKey(offset));
   const height = width * 1.25;
   const u = width / 360 || 1; // ilk çizimde genişlik bilinmez; yazı boyutu 0 olursa Android uygulamayı kapatır
   const capture = () => captureRef(card, { format: 'png', quality: 1, width: 1080, height: 1350 });
@@ -41,7 +42,7 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <View onLayout={(e) => setWidth(Math.min(e.nativeEvent.layout.width, 420))} style={{ alignItems: 'center' }}>
             <View ref={card} collapsable={false} style={{ width, height, overflow: 'hidden' }}>
-              {width > 0 && <Art style="cover" scene={scene} time="dusk" height={450} />}
+              {width > 0 && <Art style="cover" scene={scene} time={time} height={450} />}
               <View style={{ margin: 24 * u, marginTop: 30 * u, padding: 16 * u, borderRadius: 16 * u, backgroundColor: 'rgba(255,255,255,0.88)' }}>
                 <Text style={{ textAlign: 'center', color: '#3A2F33', fontFamily: SERIF, fontWeight: '700', fontSize: 24 * u }}>{r.title}</Text>
                 <Text style={{ textAlign: 'center', color: '#6B5B60', fontSize: 13 * u }}>Okuma karnem</Text>
@@ -56,8 +57,10 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
               </View>
             </View>
           </View>
-          <Choice t={t} label="Ay" icon="calendar" value={offset} options={[[0, 'Bu ay'], [-1, 'Geçen ay']]} onChange={setOffset} />
-          <Choice t={t} label="Manzara" icon="image" value={scene} options={SCENES} onChange={setScene} />
+          <Choice t={t} label="Dönem" icon="calendar" value={offset} options={[[0, 'Bu ay'], [-1, 'Geçen ay'], ['year', 'Bu yıl']]} onChange={setOffset} />
+          <Choice t={t} label="Manzara" icon="image" value={scene} options={SCENES.map(([v, name]) => [v, v === scene ? `${name} · ${timeName(time)}` : name])}
+            onChange={(v) => (v === scene ? setTime(nextTime(time)) : setScene(v))} />
+          <Text style={{ color: t.sub, fontSize: 12 }}>İpucu: seçili manzaraya tekrar dokunarak gündüz, gün batımı ve gece arasında geçiş yapabilirsin.</Text>
           <Text style={{ color: t.sub, fontSize: 12 }}>Biten kitaplar, v3.0'dan itibaren “Bitti” rafına aldıklarından sayılır.</Text>
           <Button t={t} icon="download" label="Karneyi kaydet" onPress={async () => {
             try {

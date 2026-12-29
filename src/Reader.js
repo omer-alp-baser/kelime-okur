@@ -3,13 +3,16 @@ import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindow
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
 import AudioBar from './AudioBar';
-import { matchSection } from './match';
+import { followPosition, matchSection, sectionRange } from './match';
+import { daysLeft, duration, minutesLeft } from './pace';
+import { findNames } from './names';
+import { week } from './stats';
 import { analyze } from './dict';
 import { analyzeJa, segmentJa } from './ja';
 import { isJapanese, JLPT } from './ja/segment';
 import { LEVELS } from './level';
 import { normalize } from './lemma';
-import { analyzeBookEu } from './eu';
+import { analyzeBookEu, eu } from './eu';
 import { clean, detectLanguage, splitWords } from './eu/core';
 import { EU, LANGS, speechOf } from './lang';
 import { capacityFor, chapters, layoutPages, pageOf, positionOf, searchBook, sentences } from './book';
@@ -25,6 +28,14 @@ const sentenceAt = (text, offset) => {
   }
   return text;
 };
+
+const REPEATS = { off: 'Tekrar: Kapalı', line: 'Tekrar: Cümle', chapter: 'Tekrar: Bölüm' };
+
+// Sayfadaki cümleler: hangi parçada ve paragrafta oldukları ile birlikte
+const linesOf = (page = []) => page.flatMap((piece) => {
+  let at = 0;
+  return sentences(piece.text).map((s) => { const from = at; at += s.length; return { text: piece.text, p: piece.i, from, to: at, say: s.trim() }; }).filter((x) => x.say);
+});
 
 // Cümlenin parça içindeki başlangıcı (kalıp araması cümle içi konum ister)
 const offsetIn = ({ text, sentence, at }) => at - Math.max(0, text.lastIndexOf(sentence, at));
@@ -63,7 +74,7 @@ const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, kno
   );
 });
 
-export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow, onBook }) {
+export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow, onBook, stats: days }) {
   const { width, height } = useWindowDimensions();
   const paged = prefs.mode === 'page';
   const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book.paragraphs]);
@@ -110,13 +121,24 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   // Sesli okuma: ekrandaki sayfanın cümleleri sırayla okunur, bitince sayfa çevrilir
   const [reading, setReading] = useState(null); // { page, index }
   const [rate, setRate] = useState(1);
-  const lines = useMemo(() => {
-    if (!reading) return [];
-    return (pages[reading.page] || []).flatMap((piece) => {
-      let at = 0;
-      return sentences(piece.text).map((s) => { const from = at; at += s.length; return { text: piece.text, from, to: at, say: s.trim() }; }).filter((x) => x.say);
-    });
-  }, [pages, reading?.page, !reading]);
+  const lines = useMemo(() => (reading ? linesOf(pages[reading.page]) : []), [pages, reading?.page, !reading]);
+  const [repeat, setRepeat] = useState('off'); // 'off' | 'line' | 'chapter'
+  const repeatRef = useRef(repeat);
+  repeatRef.current = repeat;
+  const contents = useMemo(() => chapters(book.paragraphs), [book.paragraphs]);
+  const chapterAt = (p) => {
+    if (!contents.length) return null;
+    const starts = contents.map((c) => c.i);
+    return { start: [...starts].reverse().find((x) => x <= p) ?? 0, end: starts.find((x) => x > p) ?? book.paragraphs.length };
+  };
+  // Okumayı başka sayfadaki bir cümleye taşır
+  const readAt = (n, index) => {
+    if (n !== reading.page) {
+      list.current?.scrollToIndex({ index: n, animated: false });
+      show(n);
+    }
+    setReading({ page: n, index });
+  };
   const line = reading ? lines[reading.index] : null;
   const session = useRef(0);
   useEffect(() => {
@@ -124,12 +146,21 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     const id = ++session.current;
     const advance = () => {
       if (id !== session.current) return;
-      if (reading.index + 1 < lines.length) setReading({ page: reading.page, index: reading.index + 1 });
-      else if (reading.page + 1 < pages.length) {
-        list.current?.scrollToIndex({ index: reading.page + 1, animated: false });
-        show(reading.page + 1);
-        setReading({ page: reading.page + 1, index: 0 });
-      } else setReading(null);
+      const mode = line ? repeatRef.current : 'off';
+      if (mode === 'line') { setReading({ ...reading }); return; }
+      const next = reading.index + 1 < lines.length ? { page: reading.page, index: reading.index + 1, p: lines[reading.index + 1].p }
+        : reading.page + 1 < pages.length ? { page: reading.page + 1, index: 0, p: pages[reading.page + 1][0].i } : null;
+      if (mode === 'chapter') {
+        // Bölüm başlığı bulunamayan kitapta sayfa tekrar edilir
+        const part = chapterAt(line.p);
+        if (!next || (part ? next.p >= part.end : next.page !== reading.page)) {
+          const n = part ? pageOf(pages, part.start) : reading.page;
+          readAt(n, part ? Math.max(0, linesOf(pages[n]).findIndex((x) => x.p >= part.start)) : 0);
+          return;
+        }
+      }
+      if (next) readAt(next.page, next.index);
+      else setReading(null);
     };
     if (!line) { advance(); return undefined; }
     Speech.speak(line.say, { language: speechOf(lang), rate, onDone: advance, onError: (e) => {
@@ -143,6 +174,41 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const [listening, setListening] = useState(null); // indirilen sesli kitabın başlayacağı yer
   const human = !!book.audioReady && book.voice !== 'tts';
   const hush = () => setReading(null);
+  const step = (by) => {
+    const index = reading.index + by;
+    if (index >= 0 && index < lines.length) setReading({ page: reading.page, index });
+    else if (pages[reading.page + by]) readAt(reading.page + by, by > 0 ? 0 : linesOf(pages[reading.page + by]).length - 1);
+  };
+
+  // Sesli kitapta okunan yer: bölümün süresine oranla tahmin edilir
+  const [follow, setFollow] = useState(true);
+  const [heard, setHeard] = useState(null); // { p, char, sentence }
+  const range = useRef({});
+  const hear = ({ index, time, duration: seconds }) => {
+    if (range.current.index !== index) range.current = { index, at: sectionRange(book.audio.sections, contents, book.paragraphs, index) };
+    const { p, char } = followPosition(range.current.at, book.paragraphs, time, seconds > 0 ? seconds : book.audio.sections[index].seconds);
+    const sentence = sentenceAt(book.paragraphs[p] || '', char);
+    setHeard((h) => (h && h.p === p && h.sentence === sentence ? h : { p, char, sentence }));
+  };
+  useEffect(() => { if (!listening) setHeard(null); }, [listening]);
+  useEffect(() => {
+    if (!heard || !follow) return;
+    const n = pageOf(pages, positionOf(heard.p, heard.char));
+    if (paged) {
+      if (n !== current) { list.current?.scrollToIndex({ index: n, animated: true }); show(n); }
+      return;
+    }
+    // Kaydırma modunda cümle, parçanın neresindeyse ekranın da orasına gelir
+    const items = pages[n] || [];
+    const size = items.reduce((sum, x) => sum + x.text.length, 0) || 1;
+    let before = 0;
+    for (const x of items) {
+      if (x.i === heard.p && x.from + x.text.length >= heard.char) { before += Math.max(0, heard.char - x.from); break; }
+      before += x.text.length;
+    }
+    list.current?.scrollToIndex({ index: n, viewPosition: Math.min(1, before / size), animated: true });
+    show(n);
+  }, [heard, follow]);
 
   // Okuma süresi: son iki dakikada sayfaya dokunulduysa ya da sesli okunuyorsa sayılır
   const touched = useRef(Date.now());
@@ -158,6 +224,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
 
   const go = (n) => {
     setStart(null);
+    setFollow(false);
     hush();
     list.current?.scrollToIndex({ index: n, animated: paged });
     show(n);
@@ -185,13 +252,19 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     onWord({ word: x.word, base: x.base, sentence: x.sentence, offset: offsetIn(x), paragraph: x.paragraph, lang });
   }, [onWord, lang]);
 
+  const heardIn = (piece) => {
+    if (!heard || piece.i !== heard.p) return null;
+    const from = piece.text.indexOf(heard.sentence);
+    return from < 0 ? null : { from, to: from + heard.sentence.length };
+  };
   const content = (items) => items.map((piece, i) => (
     <Paragraph key={`${piece.i}-${i}`} piece={piece} lang={lang} t={t} prefs={prefs} learning={learning} known={knownSet} marks={marks}
-      start={start?.text === piece.text ? start.at : null} spoken={line?.text === piece.text ? line : null} onWord={tap} onLong={setStart} />
+      start={start?.text === piece.text ? start.at : null} spoken={line?.text === piece.text ? line : heardIn(piece)} onWord={tap} onLong={setStart} />
   ));
 
   // Okunan bölümün sesinden başlanır; aynı bölümde kalındıysa kalınan saniyeden
   const listen = () => {
+    setFollow(true);
     const piece = pages[current][pages[current].length - 1];
     const { index, exact } = matchSection(book.audio.sections, contents, book.paragraphs, piece.i);
     const last = book.audioAt;
@@ -206,7 +279,17 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     const timer = setTimeout(() => setStats(japanese ? analyzeJa(book.paragraphs) : EU.includes(lang) ? analyzeBookEu(lang, book.paragraphs) : analyze(book.paragraphs)), 120);
     return () => clearTimeout(timer);
   }, [panel, lang]);
-  const contents = useMemo(() => chapters(book.paragraphs), [book.paragraphs]);
+  // Tahmini bitirme süresi
+  const left = useMemo(() => minutesLeft(book.paragraphs, positionOf(pages[current][0].i, pages[current][0].from), japanese), [book.paragraphs, pages, current, japanese]);
+
+  // Karakter ve yer adları uzun kitapta birkaç saniye sürer
+  const [names, setNames] = useState(null);
+  useEffect(() => {
+    if (panel !== 'names') { setNames(null); return undefined; }
+    const timer = setTimeout(() => setNames(japanese ? { people: [], places: [] }
+      : findNames(book.paragraphs, lang === 'de' ? (w) => !!eu('de').rankOf(w) : undefined)), 120);
+    return () => clearTimeout(timer);
+  }, [panel, lang]);
   const results = panel === 'search' ? searchBook(book.paragraphs, query) : [];
   const row = (key, text, onPress, extra) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -231,8 +314,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         key={`${prefs.mode}-${capacity}-${width}-${jumps}`}
         ref={list}
         data={pages}
-        extraData={[t, prefs, saved, known, notes, start, lang, line]}
-        onScrollBeginDrag={() => { touched.current = Date.now(); if (paged) hush(); }}
+        extraData={[t, prefs, saved, known, notes, start, lang, line, heard]}
+        onScrollBeginDrag={() => { touched.current = Date.now(); if (paged) hush(); if (listening) setFollow(false); }}
         horizontal={paged}
         pagingEnabled={paged}
         showsHorizontalScrollIndicator={false}
@@ -252,11 +335,19 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           : <View style={{ paddingHorizontal: prefs.margin, paddingTop: 6 }}>{content(item)}</View>)}
       />
       {listening && human && (
-        <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }} />
+        <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }}
+          onTick={hear} follow={follow} onFollow={() => setFollow(!follow)} />
       )}
       {reading && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: 6 }}>
-          {[[0.7, 'Yavaş'], [1, 'Normal'], [1.25, 'Hızlı']].map(([v, name]) => <Button key={v} t={t} small ghost={rate !== v} label={name} onPress={() => setRate(v)} />)}
+        <View style={{ gap: 6, paddingVertical: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+            {[[0.7, 'Yavaş'], [1, 'Normal'], [1.25, 'Hızlı']].map(([v, name]) => <Button key={v} t={t} small ghost={rate !== v} label={name} onPress={() => setRate(v)} />)}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+            <IconButton t={t} size={36} icon="rewind" name="Önceki cümle" onPress={() => step(-1)} />
+            <Button t={t} small ghost={repeat === 'off'} icon="repeat" label={REPEATS[repeat]} onPress={() => setRepeat({ off: 'line', line: 'chapter', chapter: 'off' }[repeat])} />
+            <IconButton t={t} size={36} icon="fast-forward" name="Sonraki cümle" onPress={() => step(1)} />
+          </View>
         </View>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}>
@@ -265,7 +356,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           <View style={{ alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: t.line }}>
             <View style={{ height: 4, borderRadius: 2, width: `${progress * 100}%`, backgroundColor: t.accent }} />
           </View>
-          <Text style={{ color: t.sub, fontSize: 13 }}>{current + 1} / {pages.length}</Text>
+          <Text style={{ color: t.sub, fontSize: 13 }}>{current + 1} / {pages.length}{current < pages.length - 1 ? ` · ~${duration(left)} kaldı` : ''}</Text>
         </View>
         <IconButton t={t} icon={reading || listening ? 'pause' : 'play'} name={reading || listening ? 'Durdur' : 'Sesli oku'} active={!!reading || !!listening}
           onPress={() => (human ? (listening ? setListening(null) : listen()) : reading ? hush() : setReading({ page: current, index: 0 }))} />
@@ -286,6 +377,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         <Sheet t={t} prefs={prefs} title="Git" onClose={() => setPanel(null)}>
           <Button t={t} small icon="layers" label="Okumadan önce 20 kelime" onPress={() => { hush(); setPanel('prepare'); }} />
           <Button t={t} small ghost icon="bar-chart-2" label="Kitabın zorluk analizi" onPress={() => setPanel('stats')} />
+          <Button t={t} small ghost icon="users" label="Karakterler ve yerler" onPress={() => setPanel('names')} />
+          <Text style={{ color: t.sub }}>Tahmini bitirme: yaklaşık {duration(left)} okuma, bu hızla {daysLeft(left, week(days), prefs.goal)} gün.</Text>
           <Choice t={t} label="Kitabın dili" icon="globe" value={lang} options={Object.entries(LANGS).map(([v, x]) => [v, x.name])}
             onChange={(v) => onPrefs({ langs: { ...prefs.langs, [book.id]: v } })} />
           {heading('bookmark', `Yer imleri (${bookmarks.length})`)}
@@ -296,6 +389,20 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
             <IconButton t={t} size={36} icon="trash-2" name="Sil" onPress={() => onRemoveNote(m.id)} />))}
           {contents.length > 0 && heading('list', 'Bölümler')}
           {contents.map((c) => row(`c${c.i}`, c.text, () => jump(c.i)))}
+        </Sheet>
+      )}
+      {panel === 'names' && !names && <Busy t={t} label="Adlar aranıyor…" hint="Uzun kitaplarda birkaç saniye sürebilir." />}
+      {names && (
+        <Sheet t={t} prefs={prefs} title="Karakterler ve yerler" onClose={() => setPanel(null)}>
+          <Text style={{ color: t.sub }}>{japanese ? 'Japonca kitaplarda ad listesi henüz çıkarılamıyor.'
+            : 'Büyük harfli sözcüklerden tahmin edilir; arada yanlışlar olabilir. Bir ada dokununca kitapta geçtiği yerler açılır.'}</Text>
+          {[['user', 'Karakterler', names.people], ['map-pin', 'Yerler', names.places]].map(([icon, title, items]) => items.length > 0 && (
+            <View key={title}>
+              {heading(icon, `${title} (${items.length})`)}
+              {items.map((x) => row(x.name, `${x.name}  ·  ${x.count} kez`, () => { setQuery(x.name); setPanel('search'); }))}
+            </View>
+          ))}
+          {!japanese && !names.people.length && !names.places.length && <Text style={{ color: t.sub }}>Bu kitapta tekrar eden ad bulunamadı.</Text>}
         </Sheet>
       )}
       {panel === 'stats' && !stats && <Busy t={t} label="Seviye belirleniyor…" hint="Uzun kitaplarda birkaç saniye sürebilir." />}

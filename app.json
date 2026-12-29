@@ -12,7 +12,10 @@
         "backgroundColor": "#175B46"
       }
     },
-    "plugins": [["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": true }]],
+    "plugins": [
+      ["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": true }],
+      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["text/plain", "application/epub+zip", "application/pdf", "application/x-mobipocket-ebook", "application/vnd.amazon.ebook", "application/zip"] } }]
+    ],
     "icon": "./assets/icon.png"
   }
 }
