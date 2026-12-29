@@ -114,8 +114,21 @@ export function anchorPosition(anchors, paragraphs, time, rate) {
 }
 
 // Yeni nokta eskileriyle çelişiyorsa (sonra dinlenen yer kitapta daha geride olamaz) eskiler atılır
+const ahead = (a, b) => a.p > b.p || (a.p === b.p && a.char > b.char);
 export function addAnchor(anchors = [], anchor) {
-  const ahead = (a, b) => a.p > b.p || (a.p === b.p && a.char > b.char);
   return [...anchors.filter((a) => Math.abs(a.time - anchor.time) > 20 && (a.time < anchor.time ? !ahead(a, anchor) : !ahead(anchor, a))), anchor]
     .sort((a, b) => a.time - b.time);
+}
+
+// Otomatik bulunan nokta, kullanıcının kendi eşitlemesini ezmez
+export function addAuto(anchors = [], anchor) {
+  const clash = (a) => !a.auto && (Math.abs(a.time - anchor.time) <= 60 || (a.time < anchor.time ? ahead(a, anchor) : ahead(anchor, a)));
+  return anchors.some(clash) ? anchors : addAnchor(anchors, { ...anchor, auto: true });
+}
+
+// Otomatik eşitlemede dinlenecek aralık [başlangıç, süre]; yakında bir nokta varsa gerek yoktur.
+// Dosya telefonda olduğu için biraz ileriden dinlenebilir.
+export function syncWindow(anchors, time) {
+  if (anchors?.some((a) => a.time > time - 150 && a.time < time + 60)) return null;
+  return time < 45 ? [0, 60] : [Math.round(time + 8), 30];
 }

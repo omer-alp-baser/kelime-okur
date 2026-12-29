@@ -12,7 +12,7 @@ const SLEEP = [['Kapalı', 0], ['15 dk', 15], ['30 dk', 30], ['45 dk', 45], ['60
 
 const REPEATS = { off: 'Tekrar: Kapalı', last: 'Son 15 sn', section: 'Tekrar: Bölüm' };
 
-export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follow, onFollow, onSync }) {
+export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follow, onFollow, onSync, auto }) {
   const { sections } = book.audio;
   const [sources] = useState(() => sections.map((_, i) => ({ uri: audioUri(book.id, i) })));
   const player = useAudioPlaylist({ sources });
@@ -116,8 +116,10 @@ export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follo
         <Button t={t} small ghost={repeat === 'off'} icon="repeat" label={REPEATS[repeat]} onPress={() => repeatAs({ off: 'last', last: 'section', section: 'off' }[repeat])} />
         <Button t={t} small ghost={!follow} icon="crosshair" label={follow ? 'Takip açık' : 'Yeri takip et'} onPress={onFollow} />
         <Button t={t} small ghost icon="anchor" label="Buradan eşitle" onPress={onSync} />
+        {auto && <Button t={t} small ghost={!auto.on} icon="zap" label={auto.on ? 'Otomatik eşitleme açık' : 'Otomatik eşitle'} onPress={auto.toggle} />}
         <Button t={t} small ghost icon="cpu" label="Robot ses" onPress={onRobot} />
       </View>
+      {!!auto?.text && <Text style={{ textAlign: 'center', color: t.sub, fontSize: 13 }}>{auto.text}</Text>}
       {open && (
         <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 6 }}>
           {SLEEP.map(([name, value]) => <Button key={name} t={t} small ghost={sleep !== value} label={name} onPress={() => choose(value)} />)}

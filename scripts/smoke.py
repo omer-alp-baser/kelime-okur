@@ -235,4 +235,34 @@ reveal_down('Deneme seçenekleri'); tap('Deneme seçenekleri'); tap('Kapak tasar
 # Başka uygulamadan paylaşılan metin kitap olarak eklenmeli (uygulama açıkken)
 adb('shell', "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'PaylasimDenemesi' -n " + P + "/.MainActivity")
 wait('Kitaplığa eklendi', 40); shot('32-paylasim'); tap('OK'); wait('PaylasimDenemesi')
+
+# Otomatik eşitleme: giriş konuşmalı bir kayıt, önsözlü bir kitapta doğru yeri bulmalı (model internetten iner)
+def seed_speech():
+    import json, shlex
+    story = open('scripts/deneme-konusma.txt').read().split('\n\n')
+    book = {'id': '2', 'title': 'Eslesme', 'status': 'todo', 'lang': 'en', 'audioReady': True, 'voice': 'book',
+            'audio': {'id': '2', 'seconds': 50, 'sections': [{'title': '1', 'url': '', 'seconds': 50}]}}
+    adb('shell', 'am', 'force-stop', P)
+    files = f'/data/data/{P}/files'
+    sql = "insert or replace into catalystLocalStorage(key,value) values('books','%s');" % json.dumps([book])
+    with open('/tmp/book-2.json', 'w') as f: json.dump(story[1:], f)
+    adb('push', '/tmp/book-2.json', '/data/local/tmp/book-2.json')
+    adb('push', 'scripts/deneme-konusma.mp3', '/data/local/tmp/konusma.mp3')
+    cmd = (f'sqlite3 /data/data/{P}/databases/RKStorage {shlex.quote(sql)} && mkdir -p {files}/audio-2 && '
+           f'cp /data/local/tmp/book-2.json {files}/book-2.json && cp /data/local/tmp/konusma.mp3 {files}/audio-2/0.mp3 && '
+           f'chown -R $(stat -c %u:%g {files}) {files}/book-2.json {files}/audio-2 && restorecon -R {files} && echo TAMAM')
+    out = subprocess.run(['adb', 'shell', cmd], capture_output=True, text=True)
+    if 'TAMAM' not in out.stdout: fail('konusma kitabi yazilamadi: ' + out.stdout + out.stderr)
+    adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(8)
+
+seed_speech()
+tap('Eslesme', 60); wait('1 / '); tap('Sesli oku'); time.sleep(3)
+adb('shell', 'input', 'keyevent', '127'); time.sleep(2)
+tap('Otomatik eşitle'); shot('33-model-onayi')
+button = next((n for n in nodes() if n.get('text', '').upper() == 'TAMAM'), None)
+if button is None: fail('indirme onayi yok')
+x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
+adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+started = time.time(); wait('Eşitlendi', 420); shot('34-esitlendi')
+print('EKRAN: otomatik esitleme', round(time.time() - started), 'saniye')
 print('BASARILI')

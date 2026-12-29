@@ -290,3 +290,29 @@ assert.deepStrictEqual(anchorPosition([{ time: 30, p: 1, char: 0 }], hundred, 40
 assert.deepStrictEqual(anchorPosition([{ time: 0, p: 0, char: 0 }, { time: 100, p: 2, char: 0 }], hundred, 50, 15), { p: 1, char: 0 });
 assert.deepStrictEqual(addAnchor([{ time: 10, p: 2, char: 0 }], { time: 60, p: 1, char: 5 }), [{ time: 60, p: 1, char: 5 }]);
 console.log('Eşitleme testleri geçti');
+
+const { addAuto, syncWindow } = await import(pathToFileURL(dir + '/match.mjs'));
+const { align, bookIndex, heardWords } = await import(pathToFileURL((writeFileSync(`${dir}/align.mjs`, readFileSync('src/align.js', 'utf8')), `${dir}/align.mjs`)));
+const printed = bookIndex([
+  'Preface to this edition, written many years later by a patient editor who had never met the author.',
+  'The old lighthouse keeper climbed the narrow stairs every evening and lit the great lamp before the fishing boats came home.',
+  'His daughter waited by the window, counting the sails one by one until the last of them had passed the black rocks.',
+]);
+// Giriş konuşması ve tanıma hataları ("keeper" yerine "keep or") eşleşmeyi bozmamalı
+const spoken = [
+  { t0: 0, t1: 1000, text: ' This is a free recording. All free recordings are in the public domain.' },
+  { t0: 1000, t1: 2500, text: ' The old lighthouse keep or climbed the narrow stairs every evening and lit the great lamp' },
+  { t0: 2500, t1: 4500, text: ' before the fishing boats came home. His daughter waited by the window counting the sails one by one' },
+];
+const places = align(printed, heardWords(spoken, 0));
+assert.strictEqual(places.length, 2);
+assert.strictEqual(places[0].p, 1);
+assert.ok(places[0].time >= 10 && places[0].time < 20);
+assert.strictEqual(places[1].p, 2);
+assert.deepStrictEqual(align(printed, heardWords(spoken.slice(0, 1), 0)), []);
+assert.strictEqual(addAuto([{ time: 50, p: 2, char: 0 }], { time: 70, p: 1, char: 0 }).length, 1);
+assert.strictEqual(addAuto([{ time: 50, p: 1, char: 0 }], { time: 200, p: 2, char: 0 })[1].auto, true);
+assert.deepStrictEqual(syncWindow(undefined, 10), [0, 60]);
+assert.deepStrictEqual(syncWindow([{ time: 25 }], 100), null);
+assert.deepStrictEqual(syncWindow([{ time: 25 }], 300), [308, 30]);
+console.log('Otomatik eşitleme testleri geçti');

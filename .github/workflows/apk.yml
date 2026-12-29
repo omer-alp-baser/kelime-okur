@@ -34,7 +34,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.version=process.argv[1];a.expo.android.versionCode=Number(process.argv[2]);fs.writeFileSync('app.json',JSON.stringify(a,null,2))" "$version" "$GITHUB_RUN_NUMBER"
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease --no-daemon
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
         working-directory: android
       - run: cp android/app/build/outputs/apk/release/app-release.apk kelime-okur.apk
       # Açılmayan bir APK yayınlanmasın diye önce sanal cihazda denenir

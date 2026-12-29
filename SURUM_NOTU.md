@@ -1,3 +1,6 @@
-## Kelime Okur 4.2
+## Kelime Okur 4.3
 
-- Sesli kitapta **"Buradan eşitle"**: düğmeye bas, o an duyduğun kelimeye dokun; takip oradan devam eder. PDF'in baskısı ya da LibriVox girişi yüzünden oluşan kaymayı düzeltir. Nokta kitapla birlikte saklanır; aynı bölümde birkaç kez eşitlersen okuma hızı da ölçülür.
+- Sesli kitapta **"Otomatik eşitle"**: telefon kaydın kısa bir parçasını dinler, duyduklarını kitabında arar ve takibi oradan yürütür. LibriVox girişi ya da farklı PDF baskısı yüzünden oluşan kaymayı kendisi düzeltir.
+  - İlk açışta bir kez 32 MB'lık konuşma tanıma modeli indirilir. Sonrasında internet gerekmez, ses telefondan çıkmaz, ücret yok.
+  - İngilizce, Almanca, Fransızca ve İspanyolca kitaplarda çalışır.
+  - Bulamadığı ya da yanlış bulduğu yerde "Buradan eşitle" yine kullanılabilir; elle yaptığın eşitleme önceliklidir.

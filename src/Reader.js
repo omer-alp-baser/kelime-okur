@@ -3,7 +3,10 @@ import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindow
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
 import AudioBar from './AudioBar';
-import { addAnchor, anchorPosition, followPosition, matchSection, sectionRange } from './match';
+import { addAnchor, addAuto, anchorPosition, followPosition, matchSection, sectionRange, syncWindow } from './match';
+import { align, bookIndex, heardWords } from './align';
+import { downloadModel, listen as transcribe, modelReady, release } from './autosync';
+import { audioUri } from './storage';
 import { daysLeft, duration, minutesLeft } from './pace';
 import { findNames } from './names';
 import { week } from './stats';
@@ -190,18 +193,83 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const pace = useMemo(() => (book.audio ? book.paragraphs.reduce((n, p) => n + p.length, 0) / (book.audio.sections.reduce((n, x) => n + x.seconds, 0) || 1) : 0), [book.paragraphs, book.audio]);
   const synced = useRef(book.sync);
   synced.current = book.sync;
+  // Kayıttaki saniyeyi kitapta işaretler
+  const mark = ({ p, char }) => {
+    const sentence = sentenceAt(book.paragraphs[p] || '', char);
+    setHeard((h) => (h && h.p === p && h.sentence === sentence ? h : { p, char, sentence }));
+  };
+  const speedOfBook = pace >= 8 && pace <= 25 ? pace : 15;
+
+  // Otomatik eşitleme: sesin bir parçası telefonda yazıya dökülüp kitapta aranır
+  const canAuto = ['en', 'de', 'fr', 'es'].includes(lang);
+  const auto = canAuto && !!prefs.autoSync && !!book.audio && modelReady();
+  const autoOn = useRef(false);
+  autoOn.current = auto;
+  const [autoText, setAutoText] = useState('');
+  const busy = useRef(false);
+  const tried = useRef(new Set());
+  const indexed = useRef(null);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; release(); }, []);
+  const autoSync = async (index, time) => {
+    if (!autoOn.current || busy.current || AppState.currentState !== 'active') return;
+    const span = syncWindow(synced.current?.[index], time);
+    const key = `${index}:${Math.floor(time / 60)}`;
+    if (!span || tried.current.has(key)) return;
+    busy.current = true;
+    tried.current.add(key);
+    setAutoText('Sesi dinleyip kitapta arıyor…');
+    try {
+      const segments = await transcribe(audioUri(book.id, index), span[0], span[1], lang);
+      if (!alive.current) return;
+      indexed.current ||= bookIndex(book.paragraphs);
+      const found = align(indexed.current, heardWords(segments, span[0]));
+      if (!found.length) { setAutoText('Duyulan kısım kitapta bulunamadı, ileride yeniden denenecek.'); return; }
+      const list = found.reduce(addAuto, synced.current?.[index]);
+      const next = { ...synced.current, [index]: list };
+      synced.current = next;
+      onBook({ sync: next });
+      if (clockAt.current.index === index && list?.length) mark(anchorPosition(list, book.paragraphs, clockAt.current.time, speedOfBook));
+      setAutoText('Eşitlendi ✓');
+    } catch (e) {
+      console.warn('otomatik eşitleme', e);
+      setAutoText('Otomatik eşitleme çalışmadı.');
+    } finally {
+      busy.current = false;
+    }
+  };
+  const startAuto = () => {
+    onPrefs({ autoSync: true });
+    autoOn.current = true;
+    tried.current.clear();
+    setAutoText('');
+    autoSync(clockAt.current.index, clockAt.current.time);
+  };
+  const toggleAuto = () => {
+    if (auto) { onPrefs({ autoSync: false }); setAutoText(''); return; }
+    if (modelReady()) { startAuto(); return; }
+    Alert.alert('Otomatik eşitleme', 'Bir kez 32 MB\'lık konuşma tanıma modeli indirilecek. Sonrasında internet gerekmez ve ses telefondan çıkmaz.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Tamam', onPress: () => {
+        setAutoText('Model indiriliyor…');
+        downloadModel((n) => alive.current && setAutoText(`Model indiriliyor %${n}`))
+          .then(() => alive.current && startAuto())
+          .catch(() => alive.current && setAutoText('Model indirilemedi. İnternet bağlantını kontrol et.'));
+      } },
+    ]);
+  };
+
   const hear = ({ index, time, duration: seconds }) => {
     clockAt.current = { index, time };
     const anchors = synced.current?.[index];
     let at;
-    if (anchors?.length) at = anchorPosition(anchors, book.paragraphs, time, pace >= 8 && pace <= 25 ? pace : 15);
+    if (anchors?.length) at = anchorPosition(anchors, book.paragraphs, time, speedOfBook);
     else {
       if (range.current.index !== index) range.current = { index, at: sectionRange(book.audio.sections, contents, book.paragraphs, index) };
       at = followPosition(range.current.at, book.paragraphs, time, seconds > 0 ? seconds : book.audio.sections[index].seconds);
     }
-    const { p, char } = at;
-    const sentence = sentenceAt(book.paragraphs[p] || '', char);
-    setHeard((h) => (h && h.p === p && h.sentence === sentence ? h : { p, char, sentence }));
+    mark(at);
+    autoSync(index, time);
   };
   useEffect(() => { if (!listening) { setHeard(null); setSyncing(false); } }, [listening]);
   // Dokunulan kelime, o an duyulan yer olarak kaydedilir
@@ -370,7 +438,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       {listening && human && (
         <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }}
           onTick={hear} follow={follow} onFollow={() => setFollow(!follow)}
-          onSync={() => { setFollow(false); setStart(null); setSyncing(true); }} />
+          onSync={() => { setFollow(false); setStart(null); setSyncing(true); }}
+          auto={canAuto ? { on: auto, text: autoText, toggle: toggleAuto } : null} />
       )}
       {reading && (
         <View style={{ gap: 6, paddingVertical: 6 }}>
