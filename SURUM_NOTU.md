@@ -1,6 +1,3 @@
-## Kelime Okur 4.1
+## Kelime Okur 4.2
 
-- Kitaplık başlığındaki logonun arkası beyaz oldu.
-- "Widget'ı ana ekrana ekle" penceresinde artık önizleme görünür.
-- Kelimeler ve widget, kitabın değil kelimenin dilini etiketler (İngilizce kitaptaki "monsieur" Fr. olur). Dil, kelimeden ve cümleden tahmin edilir; yanlışsa Kelimeler sekmesinde etikete dokunup değiştirebilirsin.
-- Anki'ye aktarma kaldırıldı.
+- Sesli kitapta **"Buradan eşitle"**: düğmeye bas, o an duyduğun kelimeye dokun; takip oradan devam eder. PDF'in baskısı ya da LibriVox girişi yüzünden oluşan kaymayı düzeltir. Nokta kitapla birlikte saklanır; aynı bölümde birkaç kez eşitlersen okuma hızı da ölçülür.

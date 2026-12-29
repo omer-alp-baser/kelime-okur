@@ -85,3 +85,37 @@ export function followPosition([from, to], paragraphs, time, seconds) {
   while (p < to - 1 && left >= paragraphs[p].length) left -= paragraphs[p++].length;
   return { p, char: Math.min(Math.floor(left), (paragraphs[p]?.length || 1) - 1) };
 }
+
+// Eşitleme noktaları ("kaydın şu saniyesi = kitabın şu yeri") varsa yer onlardan hesaplanır.
+// Noktaların arası doğrusal doldurulur; sonrasında okuyuşun hızıyla (harf/saniye) ilerlenir.
+export function anchorPosition(anchors, paragraphs, time, rate) {
+  const before = [0];
+  for (const p of paragraphs) before.push(before[before.length - 1] + p.length);
+  const points = anchors.map((a) => ({ time: a.time, at: before[a.p] + a.char })).sort((a, b) => a.time - b.time);
+  const first = points[0];
+  const last = points[points.length - 1];
+  // Ölçülen hız ancak yeterince uzun aralıkta ve makulse kullanılır
+  const measured = last.time - first.time >= 45 ? (last.at - first.at) / (last.time - first.time) : 0;
+  const speed = measured > rate / 2 && measured < rate * 2 ? measured : rate;
+  let at;
+  // Bölümün başındaki nokta okumanın başladığı yerdir; öncesi giriş konuşmasıdır
+  if (time <= first.time) at = first.time > 90 ? first.at - (first.time - time) * speed : first.at;
+  else if (time >= last.time) at = last.at + (time - last.time) * speed;
+  else {
+    const n = points.findIndex((x) => x.time > time);
+    const a = points[n - 1];
+    const b = points[n];
+    at = a.at + ((time - a.time) / (b.time - a.time)) * (b.at - a.at);
+  }
+  at = Math.max(0, Math.min(before[paragraphs.length] - 1, Math.floor(at)));
+  let p = 0;
+  while (p < paragraphs.length - 1 && at >= before[p + 1]) p++;
+  return { p, char: at - before[p] };
+}
+
+// Yeni nokta eskileriyle çelişiyorsa (sonra dinlenen yer kitapta daha geride olamaz) eskiler atılır
+export function addAnchor(anchors = [], anchor) {
+  const ahead = (a, b) => a.p > b.p || (a.p === b.p && a.char > b.char);
+  return [...anchors.filter((a) => Math.abs(a.time - anchor.time) > 20 && (a.time < anchor.time ? !ahead(a, anchor) : !ahead(anchor, a))), anchor]
+    .sort((a, b) => a.time - b.time);
+}

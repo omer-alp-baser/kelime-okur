@@ -282,3 +282,11 @@ assert.strictEqual(wordLang({ word: 'vague', lang: 'en', meaning: 'muğlak' }), 
 assert.strictEqual(wordLang({ word: 'monsieur', lang: 'en', wordLang: 'en' }), 'en');
 assert.strictEqual(wordLang({ word: 'Haus', lang: 'de' }), 'de');
 console.log('Kelime dili testleri geçti');
+
+const { anchorPosition, addAnchor } = await import(pathToFileURL(dir + '/match.mjs'));
+const hundred = ['a'.repeat(1000), 'b'.repeat(1000), 'c'.repeat(1000)];
+assert.deepStrictEqual(anchorPosition([{ time: 30, p: 1, char: 0 }], hundred, 10, 15), { p: 1, char: 0 });
+assert.deepStrictEqual(anchorPosition([{ time: 30, p: 1, char: 0 }], hundred, 40, 15), { p: 1, char: 150 });
+assert.deepStrictEqual(anchorPosition([{ time: 0, p: 0, char: 0 }, { time: 100, p: 2, char: 0 }], hundred, 50, 15), { p: 1, char: 0 });
+assert.deepStrictEqual(addAnchor([{ time: 10, p: 2, char: 0 }], { time: 60, p: 1, char: 5 }), [{ time: 60, p: 1, char: 5 }]);
+console.log('Eşitleme testleri geçti');

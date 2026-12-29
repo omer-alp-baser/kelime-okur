@@ -3,7 +3,7 @@ import { Alert, AppState, FlatList, ScrollView, Text, TextInput, View, useWindow
 import * as Speech from 'expo-speech';
 import Prepare from './Prepare';
 import AudioBar from './AudioBar';
-import { followPosition, matchSection, sectionRange } from './match';
+import { addAnchor, anchorPosition, followPosition, matchSection, sectionRange } from './match';
 import { daysLeft, duration, minutesLeft } from './pace';
 import { findNames } from './names';
 import { week } from './stats';
@@ -184,13 +184,39 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const [follow, setFollow] = useState(true);
   const [heard, setHeard] = useState(null); // { p, char, sentence }
   const range = useRef({});
+  const clockAt = useRef({ index: 0, time: 0 }); // çalan bölüm ve saniye
+  const [syncing, setSyncing] = useState(false); // "Buradan eşitle": duyulan cümleye dokunulması bekleniyor
+  // Kaydın ortalama okuma hızı (harf/saniye)
+  const pace = useMemo(() => (book.audio ? book.paragraphs.reduce((n, p) => n + p.length, 0) / (book.audio.sections.reduce((n, x) => n + x.seconds, 0) || 1) : 0), [book.paragraphs, book.audio]);
+  const synced = useRef(book.sync);
+  synced.current = book.sync;
   const hear = ({ index, time, duration: seconds }) => {
-    if (range.current.index !== index) range.current = { index, at: sectionRange(book.audio.sections, contents, book.paragraphs, index) };
-    const { p, char } = followPosition(range.current.at, book.paragraphs, time, seconds > 0 ? seconds : book.audio.sections[index].seconds);
+    clockAt.current = { index, time };
+    const anchors = synced.current?.[index];
+    let at;
+    if (anchors?.length) at = anchorPosition(anchors, book.paragraphs, time, pace >= 8 && pace <= 25 ? pace : 15);
+    else {
+      if (range.current.index !== index) range.current = { index, at: sectionRange(book.audio.sections, contents, book.paragraphs, index) };
+      at = followPosition(range.current.at, book.paragraphs, time, seconds > 0 ? seconds : book.audio.sections[index].seconds);
+    }
+    const { p, char } = at;
     const sentence = sentenceAt(book.paragraphs[p] || '', char);
     setHeard((h) => (h && h.p === p && h.sentence === sentence ? h : { p, char, sentence }));
   };
-  useEffect(() => { if (!listening) setHeard(null); }, [listening]);
+  useEffect(() => { if (!listening) { setHeard(null); setSyncing(false); } }, [listening]);
+  // Dokunulan kelime, o an duyulan yer olarak kaydedilir
+  const sync = useRef(null);
+  sync.current = !syncing ? null : (x) => {
+    const { index, time } = clockAt.current;
+    const text = book.paragraphs[x.paragraph] || '';
+    const anchor = { time: Math.max(0, time - 1), p: x.paragraph, char: Math.max(0, text.indexOf(x.text)) + x.at };
+    const next = { ...synced.current, [index]: addAnchor(synced.current?.[index], anchor) };
+    synced.current = next;
+    onBook({ sync: next });
+    setSyncing(false);
+    setFollow(true);
+    setHeard({ p: anchor.p, char: anchor.char, sentence: sentenceAt(text, anchor.char) });
+  };
   useEffect(() => {
     if (!heard || !follow) return;
     const n = pageOf(pages, positionOf(heard.p, heard.char));
@@ -240,6 +266,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   };
 
   const tap = useCallback((x) => {
+    if (sync.current) { sync.current(x); return; }
     setReading(null);
     touched.current = Date.now();
     const first = startRef.current;
@@ -309,6 +336,12 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         <IconButton t={t} size={38} icon="list" name="İçindekiler" onPress={() => setPanel('go')} />
         <IconButton t={t} size={38} text="Aa" name="Görünüm" onPress={() => setPanel('settings')} />
       </View>
+      {syncing && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
+          <Text style={{ flex: 1, color: t.accent }}>Şu an duyduğun kelimeye dokun. Gerekirse önce sayfayı çevir.</Text>
+          <Button t={t} small ghost label="Vazgeç" onPress={() => setSyncing(false)} />
+        </View>
+      )}
       {start && <Text style={{ color: t.accent, paddingHorizontal: 12, paddingTop: 8 }}>“{start.word}” seçildi. Kalıbın son kelimesine dokun.</Text>}
       <FlatList
         key={`${prefs.mode}-${capacity}-${width}-${jumps}`}
@@ -336,7 +369,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       />
       {listening && human && (
         <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }}
-          onTick={hear} follow={follow} onFollow={() => setFollow(!follow)} />
+          onTick={hear} follow={follow} onFollow={() => setFollow(!follow)}
+          onSync={() => { setFollow(false); setStart(null); setSyncing(true); }} />
       )}
       {reading && (
         <View style={{ gap: 6, paddingVertical: 6 }}>
