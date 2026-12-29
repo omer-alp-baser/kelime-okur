@@ -375,6 +375,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const [menu, setMenu] = useState(null); // { p, at, sentence, y }
   const [noting, setNoting] = useState(null); // not penceresindeki çizgi
   const grab = useCallback((x) => {
+    console.log('cizim tut', x.word, x.at, !!x.node);
     setStart(x);
     const range = [x.at, x.at + x.word.length];
     dragRef.current = { ...x, key: x.text, first: range, range, moved: false, job: Promise.resolve() };
@@ -385,6 +386,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     if (!d) return;
     const { pageX, pageY } = e.nativeEvent.touches?.[0] || e.nativeEvent;
     d.y = pageY;
+    console.log('cizim kaydir', Math.round(pageX), Math.round(pageY));
     d.next = [pageX, pageY];
     if (d.waiting) return;
     d.waiting = true;
@@ -394,6 +396,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         const [x, y] = d.next;
         d.next = null;
         let at = await offsetAt(d.node, x, y);
+        console.log('cizim harf', at);
         if (at < 0) continue;
         at -= d.icons.filter((i) => i < at).length;
         const [a, b] = wordBounds(d.text, at);
@@ -409,6 +412,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const drop = () => {
     const d = dragRef.current;
     if (!d) return;
+    console.log('cizim birak', d.moved, d.range.join('-'));
     dragRef.current = null;
     d.job.then(() => {
       setDrag(null);
