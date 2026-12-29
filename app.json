@@ -9,7 +9,7 @@
       "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#175B46"
       }
     },
     "plugins": [["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": true }]],
