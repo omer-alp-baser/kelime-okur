@@ -316,3 +316,14 @@ assert.deepStrictEqual(syncWindow(undefined, 10), [0, 60]);
 assert.deepStrictEqual(syncWindow([{ time: 25 }], 100), null);
 assert.deepStrictEqual(syncWindow([{ time: 25 }], 300), [308, 30]);
 console.log('Otomatik eşitleme testleri geçti');
+
+const { markRange, wordBounds } = await import(pathToFileURL((writeFileSync(`${dir}/marks.mjs`, readFileSync('src/marks.js', 'utf8')), `${dir}/marks.mjs`)));
+const piece = { text: 'the sea and the sky', from: 100 };
+assert.deepStrictEqual(markRange({ sentence: 'the', at: 112 }, piece), [12, 15]);
+assert.deepStrictEqual(markRange({ sentence: 'the' }, piece), [0, 3]);
+assert.deepStrictEqual(markRange({ sentence: 'old the sea', at: 96 }, piece), [0, 7]);
+assert.strictEqual(markRange({ sentence: 'moon', at: 100 }, piece), null);
+assert.deepStrictEqual(wordBounds('the sea, and', 5), [4, 7]);
+assert.deepStrictEqual(wordBounds('the sea, and', 8), [4, 7]);
+assert.deepStrictEqual(wordBounds("don't go", 2), [0, 5]);
+console.log('Çizim testleri geçti');

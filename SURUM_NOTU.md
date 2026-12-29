@@ -1,6 +1,7 @@
-## Kelime Okur 4.3
+## Kelime Okur 4.4
 
-- Sesli kitapta **"Otomatik eşitle"**: telefon kaydın kısa bir parçasını dinler, duyduklarını kitabında arar ve takibi oradan yürütür. LibriVox girişi ya da farklı PDF baskısı yüzünden oluşan kaymayı kendisi düzeltir.
-  - İlk açışta bir kez 32 MB'lık konuşma tanıma modeli indirilir. Sonrasında internet gerekmez, ses telefondan çıkmaz, ücret yok.
-  - İngilizce, Almanca, Fransızca ve İspanyolca kitaplarda çalışır.
-  - Bulamadığı ya da yanlış bulduğu yerde "Buradan eşitle" yine kullanılabilir; elle yaptığın eşitleme önceliklidir.
+- **Sürükleyerek altını çizme:** bir kelimeye basılı tutup parmağını kaydır. Bıraktığında renkler, "Not ekle" ve "Çevir" çıkar. Seçim bir paragraf içinde yapılır. Eski cümle çizme yolu aynen duruyor.
+- **Not penceresi** artık ekranın üstünde açılıyor; klavye yazdığını kapatmıyor.
+- Düzeltme: renk seçtikten sonra yazılan not kayboluyordu. Artık "Kaydet" ile kaydediliyor, pencere kapansa da yazdığın silinmiyor.
+- Notlu çizgilerin sonunda ✎ işareti var; dokununca notu açar.
+- **Otomatik eşitleme** için kendi penceresi: model indirme ilerlemesi, açma kapama ve "Şimdi dinle ve eşitle".

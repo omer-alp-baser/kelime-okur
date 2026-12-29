@@ -398,9 +398,17 @@ export default function App() {
     if (!next) setKnown((k) => [card, ...without(k, card)]);
   };
 
-  const note = book && selection ? notes.find((n) => n.bookId === book.id && n.p === selection.paragraph && n.sentence === selection.sentence) : null;
+  const here = (n) => n.bookId === book.id && n.p === selection.paragraph;
+  // Cümlenin çizgisi, yoksa dokunulan kelimeyi kapsayan serbest çizgi
+  const note = book && selection ? notes.find((n) => here(n) && n.sentence === selection.sentence)
+    || notes.find((n) => here(n) && n.at != null && selection.pos >= n.at && selection.pos < n.at + n.sentence.length) : null;
+  // Okuyucudaki menüden gelen çizgi ve notlar
+  const keepNote = (mark) => {
+    const entry = { ...mark, id: mark.id || String(Date.now()), bookId: book.id, bookTitle: book.title };
+    setNotes((list) => [entry, ...list.filter((n) => n.id !== entry.id)]);
+  };
   const saveNote = (color, text) => {
-    const entry = { id: note?.id || String(Date.now()), bookId: book.id, bookTitle: book.title, p: selection.paragraph, sentence: selection.sentence, color, note: text, lang: selection.lang || 'en' };
+    const entry = { id: note?.id || String(Date.now()), bookId: book.id, bookTitle: book.title, p: selection.paragraph, sentence: note?.sentence || selection.sentence, ...(note?.at != null && { at: note.at }), color, note: text, lang: selection.lang || 'en' };
     setNotes((list) => [entry, ...list.filter((n) => n.id !== entry.id)]);
   };
   const removeNote = (id) => setNotes((list) => list.filter((n) => n.id !== id));
@@ -412,7 +420,7 @@ export default function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
         <StatusBar style={t.night ? 'light' : 'dark'} />
         {!ready ? null : book ? (
-          <Reader t={t} prefs={prefs} onPrefs={changePrefs} book={book} saved={saved} known={known} notes={notes} onRemoveNote={removeNote}
+          <Reader t={t} prefs={prefs} onPrefs={changePrefs} book={book} saved={saved} known={known} notes={notes} onRemoveNote={removeNote} onSaveNote={keepNote}
             bookmarks={bookmarks[book.id] || []} onBookmarks={(list) => setBookmarks((m) => ({ ...m, [book.id]: list }))}
             position={prefs.pos[book.id] || 0} onPosition={(p) => setPrefs((x) => ({ ...x, pos: { ...x.pos, [book.id]: p } }))}
             onProgress={(progress) => updateBook(book.id, { progress })}

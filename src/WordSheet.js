@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { HIGHLIGHTS, highlightColor } from './theme';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Dots, NoteCard } from './Highlight';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import { levelFor, lookup, lookupPhrase, phrasesAt, translateOnline } from './dict';
@@ -21,8 +21,8 @@ const GENDERS = {
 export default function WordSheet({ t, selection, saved, known, prefs, note, onToggleSave, onToggleKnown, onNote, onRemoveNote, onClose }) {
   const insets = useSafeAreaInsets();
   const [online, setOnline] = useState({});
-  const [text, setText] = useState('');
-  useEffect(() => { setOnline({}); setText(note?.note || ''); }, [selection]);
+  const [noting, setNoting] = useState(false);
+  useEffect(() => { setOnline({}); setNoting(false); }, [selection]);
   if (!selection) return null;
 
   const { word, sentence, offset, phrase } = selection;
@@ -140,20 +140,21 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
           </View>
           <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 10, gap: 8 }}>
             <Text style={{ color: t.sub }}>Cümlenin altını çiz</Text>
-            <Text style={{ color: t.text, fontStyle: 'italic' }}>{sentence}</Text>
-            <TextInput value={text} onChangeText={setText} placeholder="Not (isteğe bağlı), sonra bir renk seç" placeholderTextColor={t.sub} multiline
-              style={{ borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 10, color: t.text }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              {Object.keys(HIGHLIGHTS).map((color) => (
-                <Pressable key={color} accessibilityLabel={`${color} renk`} onPress={() => onNote(color, text.trim())}
-                  style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: highlightColor(t, color), borderWidth: note?.color === color ? 3 : 1, borderColor: note?.color === color ? t.text : t.line }} />
-              ))}
-              {note && <Button t={t} small ghost label="Çizgiyi sil" onPress={() => { onRemoveNote(note.id); setText(''); }} />}
+            <Text style={{ color: t.text, fontStyle: 'italic' }}>{note?.sentence || sentence}</Text>
+            {!!note?.note && <Text style={{ color: t.text }}>Not: {note.note}</Text>}
+            <Dots t={t} selected={note?.color} onPick={(color) => onNote(color, note?.note || '')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Button t={t} small ghost icon="edit-3" label={note?.note ? 'Notu düzenle' : 'Not ekle'} onPress={() => setNoting(true)} />
+              {note && <Button t={t} small ghost icon="trash-2" label="Çizgiyi sil" onPress={() => onRemoveNote(note.id)} />}
             </View>
           </View>
         </ScrollView>
       </View>
       <NightFilter level={prefs.filter} dim={prefs.dim} />
+      {noting && (
+        <NoteCard t={t} prefs={prefs} quote={note?.sentence || sentence} note={note?.note} color={note?.color} onClose={() => setNoting(false)}
+          onSave={(color, value) => { onNote(color, value); setNoting(false); }} />
+      )}
     </Modal>
   );
 }

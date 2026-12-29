@@ -6,6 +6,10 @@ import AudioBar from './AudioBar';
 import { addAnchor, addAuto, anchorPosition, followPosition, matchSection, sectionRange, syncWindow } from './match';
 import { align, bookIndex, heardWords } from './align';
 import { downloadModel, listen as transcribe, modelReady, release } from './autosync';
+import AutoSyncModal from './AutoSyncModal';
+import { MarkMenu, NoteCard } from './Highlight';
+import { markRange, wordBounds } from './marks';
+import { offsetAt } from './textpos';
 import { audioUri } from './storage';
 import { daysLeft, duration, minutesLeft } from './pace';
 import { findNames } from './names';
@@ -43,25 +47,42 @@ const linesOf = (page = []) => page.flatMap((piece) => {
 // Cümlenin parça içindeki başlangıcı (kalıp araması cümle içi konum ister)
 const offsetIn = ({ text, sentence, at }) => at - Math.max(0, text.lastIndexOf(sentence, at));
 
-const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, known, marks, start, spoken, onWord, onLong }) {
+const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, known, marks, start, spoken, selected, onWord, onLong, onNoteMark }) {
   const { text, i: paragraph } = piece;
+  const node = useRef(null);
+  const noted = []; // notlu çizgilerin bittiği yerler
   const ranges = marks.filter((m) => m.p === paragraph).map((m) => {
-    const from = text.indexOf(m.sentence);
-    return from < 0 ? null : [from, from + m.sentence.length, highlightColor(t, m.color)];
+    const range = markRange(m, piece);
+    if (range && m.note) noted.push({ end: range[1], mark: m });
+    return range && [...range, highlightColor(t, m.color)];
   }).filter(Boolean);
   // Sesli okunan cümle
   if (spoken) ranges.unshift([spoken.from, spoken.to, t.soft]);
+  // Parmakla sürüklenen seçim
+  if (selected) ranges.unshift([selected[0], selected[1], t.mark]);
   const background = (at) => ranges.find(([a, b]) => at >= a && at < b)?.[2];
   // Parçalar: Japoncada sözlükle, diğer dillerde boşluk ve noktalamayla ayrılır
   const japanese = lang === 'ja';
   const parts = japanese
     ? segmentJa(text).map((x) => ({ text: x.text, at: x.at, word: x.word, base: x.base }))
     : splitWords(text, lang);
+  // Not işaretleri metne eklendiği için dokunma konumu hesaplanırken bunlar düşülür
+  const icons = [];
+  const withIcons = (element, end, i) => {
+    const here = noted.filter((n) => !n.done && end >= n.end);
+    if (!here.length) return element;
+    return [element, ...here.map((n) => {
+      n.done = true;
+      icons.push(end);
+      return <Text key={`n${i}-${n.mark.id}`} accessibilityLabel="Notu aç" onPress={() => onNoteMark(n.mark)} style={{ color: t.accent }}>✎</Text>;
+    })];
+  };
   return (
-    <Text style={{ color: t.text, fontSize: prefs.size, lineHeight: prefs.size * prefs.line, fontFamily: FONTS[prefs.font], textAlign: prefs.align, marginBottom: 14 }}>
+    <Text ref={node} style={{ color: t.text, fontSize: prefs.size, lineHeight: prefs.size * prefs.line, fontFamily: FONTS[prefs.font], textAlign: prefs.align, marginBottom: 14 }}>
       {parts.map(({ text: part, at, word, base }, i) => {
         const color = background(at);
-        if (!word) return color ? <Text key={i} style={{ backgroundColor: color }}>{part}</Text> : part;
+        const end = at + part.length;
+        if (!word) return withIcons(color ? <Text key={i} style={{ backgroundColor: color }}>{part}</Text> : part, end, i);
         const w = japanese ? part : lang === 'en' ? normalize(part) : clean(part);
         // Öğrenilen: renkli ve altı çizili. Bilinen: yalnızca ince alt çizgi
         const style = [
@@ -70,14 +91,14 @@ const Paragraph = memo(function Paragraph({ piece, lang, t, prefs, learning, kno
             : learning.has(w) || learning.has(base) ? { textDecorationLine: 'underline', color: t.accent }
             : known.has(w) || known.has(base) ? { textDecorationLine: 'underline' } : null,
         ];
-        const pick = () => ({ word: part, base, sentence: sentenceAt(text, at), text, at, paragraph });
-        return <Text key={i} suppressHighlighting={false} onPress={() => onWord(pick())} onLongPress={() => onLong(pick())} style={style}>{part}</Text>;
+        const pick = () => ({ word: part, base, sentence: sentenceAt(text, at), text, at, paragraph, from: piece.from || 0 });
+        return withIcons(<Text key={i} suppressHighlighting={false} onPress={() => onWord(pick())} onLongPress={() => onLong({ ...pick(), node: node.current, icons })} style={style}>{part}</Text>, end, i);
       })}
     </Text>
   );
 });
 
-export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow, onBook, stats: days }) {
+export default function Reader({ t, prefs, onPrefs, book, position, onPosition, bookmarks, onBookmarks, notes, onRemoveNote, onSaveNote, saved, known, onBack, onWord, onProgress, onActivity, onAddCard, onKnow, onBook, stats: days }) {
   const { width, height } = useWindowDimensions();
   const paged = prefs.mode === 'page';
   const detected = useMemo(() => (isJapanese(book.paragraphs) ? 'ja' : detectLanguage(book.paragraphs)), [book.paragraphs]);
@@ -211,11 +232,12 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const indexed = useRef(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; release(); }, []);
-  const autoSync = async (index, time) => {
+  const autoSync = async (index, time, force) => {
     if (!autoOn.current || busy.current || AppState.currentState !== 'active') return;
-    const span = syncWindow(synced.current?.[index], time);
+    // "Şimdi dinle": yakında nokta olsa da o anki yerden dinlenir
+    const span = syncWindow(force ? undefined : synced.current?.[index], time);
     const key = `${index}:${Math.floor(time / 60)}`;
-    if (!span || tried.current.has(key)) return;
+    if (!span || (!force && tried.current.has(key))) return;
     busy.current = true;
     tried.current.add(key);
     setAutoText('Sesi dinleyip kitapta arıyor…');
@@ -245,18 +267,17 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     setAutoText('');
     autoSync(clockAt.current.index, clockAt.current.time);
   };
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [percent, setPercent] = useState(null); // model iniyorsa yüzdesi
   const toggleAuto = () => {
-    if (auto) { onPrefs({ autoSync: false }); setAutoText(''); return; }
-    if (modelReady()) { startAuto(); return; }
-    Alert.alert('Otomatik eşitleme', 'Bir kez 32 MB\'lık konuşma tanıma modeli indirilecek. Sonrasında internet gerekmez ve ses telefondan çıkmaz.', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Tamam', onPress: () => {
-        setAutoText('Model indiriliyor…');
-        downloadModel((n) => alive.current && setAutoText(`Model indiriliyor %${n}`))
-          .then(() => alive.current && startAuto())
-          .catch(() => alive.current && setAutoText('Model indirilemedi. İnternet bağlantını kontrol et.'));
-      } },
-    ]);
+    if (auto) { onPrefs({ autoSync: false }); autoOn.current = false; setAutoText(''); } else startAuto();
+  };
+  const download = () => {
+    setPercent(0);
+    setAutoText('');
+    downloadModel((n) => alive.current && setPercent(n))
+      .then(() => { if (alive.current) { setPercent(null); startAuto(); } })
+      .catch(() => { if (alive.current) { setPercent(null); setAutoText('Model indirilemedi. İnternet bağlantını kontrol et.'); } });
   };
 
   const hear = ({ index, time, duration: seconds }) => {
@@ -344,8 +365,64 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       const phrase = x.text.slice(a.at, b.at + b.word.length);
       if (phrase.length <= 80) { onWord({ word: phrase, sentence: a.sentence, phrase: true, paragraph: x.paragraph, lang }); return; }
     }
-    onWord({ word: x.word, base: x.base, sentence: x.sentence, offset: offsetIn(x), paragraph: x.paragraph, lang });
+    onWord({ word: x.word, base: x.base, sentence: x.sentence, offset: offsetIn(x), paragraph: x.paragraph, pos: x.from + x.at, lang });
   }, [onWord, lang]);
+
+  // Kelimeye basılı tutup sürükleyince seçim uzar; bırakınca renk ve not menüsü açılır.
+  // Parmak kımıldamadan kalkarsa eski davranış sürer (kalıbın son kelimesine dokunulur).
+  const [drag, setDrag] = useState(null); // { key, range: [ilk, son] }
+  const dragRef = useRef(null);
+  const [menu, setMenu] = useState(null); // { p, at, sentence, y }
+  const [noting, setNoting] = useState(null); // not penceresindeki çizgi
+  const grab = useCallback((x) => {
+    setStart(x);
+    const range = [x.at, x.at + x.word.length];
+    dragRef.current = { ...x, key: x.text, first: range, range, moved: false, job: Promise.resolve() };
+    setDrag({ key: x.text, range });
+  }, []);
+  const move = (e) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const { pageX, pageY } = e.nativeEvent.touches?.[0] || e.nativeEvent;
+    d.y = pageY;
+    d.next = [pageX, pageY];
+    if (d.waiting) return;
+    d.waiting = true;
+    // Aynı anda tek sorgu gider; o sırada parmağın son yeri saklanır
+    d.job = d.job.then(async () => {
+      while (d.next) {
+        const [x, y] = d.next;
+        d.next = null;
+        let at = await offsetAt(d.node, x, y);
+        if (at < 0) continue;
+        at -= d.icons.filter((i) => i < at).length;
+        const [a, b] = wordBounds(d.text, at);
+        const range = [Math.min(a, d.first[0]), Math.max(b, d.first[1])];
+        if (range[0] === d.range[0] && range[1] === d.range[1]) continue;
+        d.range = range;
+        d.moved = true;
+        if (dragRef.current === d) setDrag({ key: d.key, range });
+      }
+      d.waiting = false;
+    }).catch((e) => { d.waiting = false; console.warn('seçim', e); });
+  };
+  const drop = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    dragRef.current = null;
+    d.job.then(() => {
+      setDrag(null);
+      if (!d.moved) return;
+      setStart(null);
+      const [a, b] = d.range;
+      setMenu({ p: d.paragraph, at: d.from + a, sentence: d.text.slice(a, b), y: d.y, key: d.key, range: d.range });
+    });
+  };
+  const keep = (mark, color, note) => {
+    onSaveNote({ ...mark, color, note, lang });
+    setMenu(null);
+    setNoting(null);
+  };
 
   const heardIn = (piece) => {
     if (!heard || piece.i !== heard.p) return null;
@@ -354,7 +431,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   };
   const content = (items) => items.map((piece, i) => (
     <Paragraph key={`${piece.i}-${i}`} piece={piece} lang={lang} t={t} prefs={prefs} learning={learning} known={knownSet} marks={marks}
-      start={start?.text === piece.text ? start.at : null} spoken={line?.text === piece.text ? line : heardIn(piece)} onWord={tap} onLong={setStart} />
+      start={start?.text === piece.text ? start.at : null} spoken={line?.text === piece.text ? line : heardIn(piece)} selected={drag?.key === piece.text ? drag.range : menu?.key === piece.text ? menu.range : null} onWord={tap} onLong={grab} onNoteMark={setNoting} />
   ));
 
   // Okunan bölümün sesinden başlanır; aynı bölümde kalındıysa kalınan saniyeden
@@ -411,11 +488,13 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         </View>
       )}
       {start && <Text style={{ color: t.accent, paddingHorizontal: 12, paddingTop: 8 }}>“{start.word}” seçildi. Kalıbın son kelimesine dokun.</Text>}
+      <View style={{ flex: 1 }} onTouchMove={move} onTouchEnd={drop} onTouchCancel={drop}>
       <FlatList
         key={`${prefs.mode}-${capacity}-${width}-${jumps}`}
         ref={list}
         data={pages}
-        extraData={[t, prefs, saved, known, notes, start, lang, line, heard]}
+        extraData={[t, prefs, saved, known, notes, start, lang, line, heard, drag, menu]}
+        scrollEnabled={!drag}
         onScrollBeginDrag={() => { touched.current = Date.now(); if (paged) hush(); if (listening) setFollow(false); }}
         horizontal={paged}
         pagingEnabled={paged}
@@ -432,14 +511,15 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         viewabilityConfig={viewability}
         keyExtractor={(_, i) => String(i)}
         renderItem={({ item }) => (paged
-          ? <ScrollView style={{ width }} contentContainerStyle={{ padding: prefs.margin }}>{content(item)}</ScrollView>
+          ? <ScrollView style={{ width }} contentContainerStyle={{ padding: prefs.margin }} scrollEnabled={!drag}>{content(item)}</ScrollView>
           : <View style={{ paddingHorizontal: prefs.margin, paddingTop: 6 }}>{content(item)}</View>)}
       />
+      </View>
       {listening && human && (
         <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }}
           onTick={hear} follow={follow} onFollow={() => setFollow(!follow)}
           onSync={() => { setFollow(false); setStart(null); setSyncing(true); }}
-          auto={canAuto ? { on: auto, text: autoText, toggle: toggleAuto } : null} />
+          auto={canAuto ? { on: auto, text: percent === null ? autoText : `Model indiriliyor %${percent}`, open: () => setAutoOpen(true) } : null} />
       )}
       {reading && (
         <View style={{ gap: 6, paddingVertical: 6 }}>
@@ -466,6 +546,19 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         <IconButton t={t} icon="chevron-right" name="Sonraki" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
       </View>
 
+      {autoOpen && (
+        <AutoSyncModal t={t} prefs={prefs} ready={modelReady()} on={auto} percent={percent} status={autoText} onDownload={download} onToggle={toggleAuto}
+          onNow={() => { setAutoText(''); autoSync(clockAt.current.index, clockAt.current.time, true); }} onClose={() => setAutoOpen(false)} />
+      )}
+      {menu && (
+        <MarkMenu t={t} prefs={prefs} quote={menu.sentence} lang={lang} y={menu.y} onClose={() => setMenu(null)}
+          onColor={(color) => keep({ p: menu.p, at: menu.at, sentence: menu.sentence }, color, '')}
+          onNote={() => { setNoting({ p: menu.p, at: menu.at, sentence: menu.sentence }); setMenu(null); }} />
+      )}
+      {noting && (
+        <NoteCard t={t} prefs={prefs} quote={noting.sentence} note={noting.note} color={noting.color} onClose={() => setNoting(null)}
+          onSave={(color, text) => keep(noting, color, text)} onDelete={noting.id ? () => { onRemoveNote(noting.id); setNoting(null); } : undefined} />
+      )}
       {panel === 'prepare' && <Prepare t={t} prefs={prefs} book={book} lang={lang} saved={saved} known={known} onAdd={onAddCard} onKnow={onKnow} onClose={() => setPanel(null)} />}
       {panel === 'settings' && <Settings t={t} prefs={prefs} onChange={onPrefs} onClose={() => setPanel(null)} />}
       {panel === 'search' && (

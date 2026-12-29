@@ -16,7 +16,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
       {notes.length > 0 && <SearchBox t={t} value={query} onChange={setQuery} placeholder="Sözlerinde ara" />}
       {!!query && found.length === 0 && <Text style={{ color: t.sub }}>Aramana uyan söz yok.</Text>}
-      {notes.length === 0 && <Empty t={t} icon="edit" title="Henüz not yok">Okurken bir kelimeye dokun, açılan kartın altından cümlenin altını çiz.</Empty>}
+      {notes.length === 0 && <Empty t={t} icon="edit" title="Henüz not yok">Okurken bir kelimeye dokun, açılan kartın altından cümlenin altını çiz. Ya da kelimeye basılı tutup parmağını sürükle.</Empty>}
       {notes.length > 0 && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button t={t} small flex={1} icon="file-text" label="Metin dosyası" onPress={() => attempt(() => shareNotes(notes, 'txt'))} />
