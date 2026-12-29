@@ -432,7 +432,11 @@ export default function App() {
               ) : tab === 'review' ? (
                 <Review t={t} saved={saved} onReview={answer} />
               ) : tab === 'words' ? (
-                <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))} />
+                <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))}
+                  onLang={(x, lang) => {
+                    const change = (list) => list.map((c) => (sameWord(c, x) ? { ...c, wordLang: lang } : c));
+                    setSaved(change); setKnown(change);
+                  }} />
               ) : (
                 <Notes t={t} prefs={prefs} notes={notes} onRemove={removeNote} />
               )}

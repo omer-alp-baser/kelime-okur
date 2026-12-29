@@ -3,13 +3,14 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { day, isDue } from './srs';
 import { speechOf } from './lang';
+import { wordLang } from './wordlang';
 import { choices, cloze, isRight } from './practice';
 import { Button, Card, Choice, Empty, SERIF } from './ui';
 
 const MODES = [['card', 'Kart'], ['pick', 'Çoktan seçmeli'], ['listen', 'Dinle yaz'], ['cloze', 'Boşluk doldur']];
 // Kart sayısı azken seçenekleri tamamlamak için
 const FILLERS = ['deniz', 'anahtar', 'yavaşça', 'cesur', 'hatırlamak', 'pencere', 'sessiz', 'yolculuk'].map((meaning) => ({ meaning, lang: '-' }));
-const say = (card) => { Speech.stop(); Speech.speak(card.reading || card.word, { language: speechOf(card.lang) }); };
+const say = (card) => { Speech.stop(); Speech.speak(card.reading || card.word, { language: speechOf(wordLang(card)) }); };
 
 export default function Review({ t, saved, onReview }) {
   const [mode, setMode] = useState('card');

@@ -1,8 +1,7 @@
 // Widget'a gönderilecek veri
 import { day } from './srs';
 import { streak } from './stats';
-
-const LANG = { en: 'İng.', fr: 'Fr.', de: 'Alm.', es: 'İsp.', ja: 'Jap.' };
+import { BADGE, wordLang } from './wordlang';
 
 export function widgetData(saved, stats, goal = 10, now) {
   const today = day(0, now);
@@ -16,7 +15,7 @@ export function widgetData(saved, stats, goal = 10, now) {
     goal,
     words: saved.slice(0, 60).map((s) => ({
       word: s.word, meaning: s.meaning || '', sentence: (s.sentence || '').slice(0, 160),
-      lang: s.lang || 'en', badge: LANG[s.lang || 'en'] || '', say: s.reading || s.word,
+      lang: wordLang(s), badge: BADGE[wordLang(s)] || '', say: s.reading || s.word,
     })),
   };
 }

@@ -237,7 +237,7 @@ const rep = monthReport({ '2026-12-01': { seconds: 3600, added: 5, reviews: 2 },
 assert.deepStrictEqual([rep.title, rep.minutes, rep.words, rep.days, rep.books.length], ['Aralık 2026', 60, 5, 1, 1]);
 console.log('v3.0 testleri geçti');
 
-// v4.0: seri dondurma, takvim, arama, süre tahmini, adlar, sesi takip, paylaşım, Anki
+// v4.0: seri dondurma, takvim, arama, süre tahmini, adlar, sesi takip, paylaşım
 for (const m of ['search', 'pace', 'names', 'article', 'badges']) {
   writeFileSync(`${dir}/${m}-4.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./stats'", "'./stats.mjs'"));
 }
@@ -273,3 +273,12 @@ assert.deepStrictEqual(sectionRange(two, [], paras, 1), [2, 4]);
 assert.deepStrictEqual(sectionRange(two, [{ i: 1 }, { i: 3 }], paras, 0), [1, 3]);
 assert.strictEqual(followPosition([0, 4], paras, 60, 100).p, 2);
 console.log('v4.0 testleri geçti');
+
+const { wordLang } = await import(pathToFileURL((writeFileSync(`${dir}/wordlang.mjs`, readFileSync('src/wordlang.js', 'utf8')), `${dir}/wordlang.mjs`)));
+assert.strictEqual(wordLang({ word: 'monsieur', lang: 'en', meaning: '(çoğ.) messieurs (Fr.) bay' }), 'fr');
+assert.strictEqual(wordLang({ word: 'rue', lang: 'en', sentence: 'OF THE FIELDS RUE BARRÉE THE' }), 'fr');
+assert.strictEqual(wordLang({ word: 'rue', lang: 'en', sentence: 'You will rue the day.' }), 'en');
+assert.strictEqual(wordLang({ word: 'vague', lang: 'en', meaning: 'muğlak' }), 'en');
+assert.strictEqual(wordLang({ word: 'monsieur', lang: 'en', wordLang: 'en' }), 'en');
+assert.strictEqual(wordLang({ word: 'Haus', lang: 'de' }), 'de');
+console.log('Kelime dili testleri geçti');

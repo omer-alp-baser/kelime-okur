@@ -7,4 +7,5 @@
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="3600000"
   android:initialLayout="@layout/kelime_widget"
+  android:previewImage="@drawable/kelime_preview"
   android:widgetCategory="home_screen" />

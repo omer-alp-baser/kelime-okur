@@ -213,7 +213,9 @@ def pin_button():
         if label in ('add to home screen', 'add automatically', 'add'):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
             return (x1 + x2) // 2, (y1 + y2) // 2
-time.sleep(3); pin = pin_button()
+time.sleep(3); pin = pin_button(); shot('28-widget-onizleme')
+# Pencerede önizleme çizilemezse hata yazısı çıkar
+if find("Couldn't add widget") or find("Problem loading widget") or find("load widget"): fail('widget onizlemesi bos')
 if not pin:
     print('EKRAN pin:', [(n.get('package'), n.get('text') or n.get('content-desc')) for n in nodes() if n.get('text') or n.get('content-desc')])
     fail('widget ekleme penceresi bulunamadi')

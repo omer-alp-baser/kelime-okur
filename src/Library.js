@@ -59,7 +59,9 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.line }}>
-        <Image source={require('../assets/mark.png')} style={{ width: 48, height: 48 }} resizeMode="contain" />
+        <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 11, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+          <Image source={require('../assets/mark.png')} style={{ width: 48, height: 48 }} resizeMode="contain" />
+        </View>
         <Title t={t} style={{ flex: 1, fontSize: 21 }}>Kelime Okur</Title>
         <IconButton t={t} icon="bar-chart-2" name="İstatistik" onPress={onStats} />
         <IconButton t={t} icon="search" name="Kitap bul" onPress={onDiscover} />
