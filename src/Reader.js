@@ -487,7 +487,8 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
           <Button t={t} small ghost label="Vazgeç" onPress={() => setSyncing(false)} />
         </View>
       )}
-      {start && <Text style={{ color: t.accent, paddingHorizontal: 12, paddingTop: 8 }}>“{start.word}” seçildi. Kalıbın son kelimesine dokun.</Text>}
+      {/* Sürüklerken gösterilmez; yazı metni parmağın altından kaydırmasın */}
+      {start && !drag && <Text style={{ color: t.accent, paddingHorizontal: 12, paddingTop: 8 }}>“{start.word}” seçildi. Kalıbın son kelimesine dokun.</Text>}
       <View style={{ flex: 1 }} onTouchMove={move} onTouchEnd={drop} onTouchCancel={drop}>
       <FlatList
         key={`${prefs.mode}-${capacity}-${width}-${jumps}`}
