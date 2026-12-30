@@ -90,6 +90,7 @@ def drag(name):
 if 'Success' not in adb('install', '-r', sys.argv[1]): fail('kurulamadi')
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(12)
 wait('Kitabını ekle', 90); tap('Atla'); wait('Kitap Ekle', 90)
+adb('root'); time.sleep(5); adb('wait-for-device')
 seed_speech()
 tap('Eslesme', 60); wait('1 / '); time.sleep(2)
 drag('once')
