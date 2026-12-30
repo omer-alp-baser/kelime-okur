@@ -27,7 +27,7 @@ export function segmentJa(text) {
 }
 
 export const levelForJa = (word) => { const n = head(word)?.[4]; return n ? `N${n}` : null; };
-export const analyzeJa = (paragraphs) => analyzeJapanese(paragraphs, split, head);
+export const analyzeJa = (paragraphs, known) => analyzeJapanese(paragraphs, split, head, undefined, known);
 
 // İngilizce anlamdan yaklaşık Türkçe karşılık
 export function approxTurkish(gloss) {

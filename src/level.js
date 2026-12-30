@@ -38,3 +38,6 @@ export function analyzeBook(paragraphs, cefr, forms) {
   const percent = Object.fromEntries(Object.entries(byLevel).map(([l, n]) => [l, total ? Math.round((n / total) * 100) : 0]));
   return { level, percent, total, unique };
 }
+
+// Her dilin seviyesi ayrı tutulur; seçilmemiş dilde eski tek ayar geçerlidir
+export const userLevel = (prefs, lang) => prefs.levels?.[lang || 'en'] || prefs.level;

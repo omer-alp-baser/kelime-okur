@@ -127,7 +127,10 @@ export function makeEu(part, lang) {
     return found;
   }
 
-  return { lookup, rankOf, phrases, entry };
+  // Kelimenin kendisi ya da bir kökü listede mi
+  const among = (set, w) => set.has(w) || bases(w).some((x) => set.has(x));
+
+  return { lookup, rankOf, phrases, entry, among };
 }
 
 const PARTICLES = new Set(['ab', 'an', 'auf', 'aus', 'bei', 'ein', 'fort', 'her', 'hin', 'los', 'mit', 'nach', 'vor', 'weg', 'zu', 'zurück', 'zusammen', 'um']);
@@ -136,7 +139,8 @@ const PARTICLES = new Set(['ab', 'an', 'auf', 'aus', 'bei', 'ein', 'fort', 'her'
 const BANDS = [['A1', 600], ['A2', 1500], ['B1', 3000], ['B2', 6000], ['C1', 12000]];
 export const levelOfRank = (rank) => (rank ? (BANDS.find(([, max]) => rank <= max)?.[0] || 'C2') : null);
 
-export function analyzeEu(paragraphs, rankOf, lang) {
+// isKnown: bildiğin kelimeler; yalnızca sana göre dağılımda (mine) en kolay basamağa sayılır
+export function analyzeEu(paragraphs, rankOf, lang, isKnown = () => false) {
   const counts = new Map();
   const lower = new Set();
   for (const p of paragraphs) {
@@ -148,19 +152,22 @@ export function analyzeEu(paragraphs, rankOf, lang) {
     }
   }
   const byLevel = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0, '?': 0 };
+  const own = { ...byLevel };
   let total = 0, unique = 0;
   for (const [w, n] of counts) {
     const level = levelOfRank(rankOf(w));
     // Listede olmayan ve hep büyük harfle yazılanlar özel isim sayılır
     if (!level && !lower.has(w)) continue;
     byLevel[level || '?'] += n;
+    own[isKnown(w) ? 'A1' : level || '?'] += n;
     total += n;
     unique++;
   }
   let sum = 0;
   const level = Object.keys(byLevel).slice(0, 6).find((l) => { sum += byLevel[l]; return total > 0 && sum / total >= 0.95; }) || 'C2';
   const percent = Object.fromEntries(Object.entries(byLevel).map(([l, n]) => [l, total ? Math.round((n / total) * 100) : 0]));
-  return { level, percent, total, unique };
+  const mine = Object.fromEntries(Object.entries(own).map(([l, n]) => [l, total ? (n / total) * 100 : 0]));
+  return { level, percent, mine, total, unique };
 }
 
 // Sık işlev kelimelerine bakarak kitabın dilini tahmin eder

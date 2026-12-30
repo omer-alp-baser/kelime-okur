@@ -84,11 +84,15 @@ back(); wait('Kitap Ekle')
 # Tekrar oyunu ve istatistik ekranı; bildirim modülü de denenir
 tap('Tekrar'); tap('Çoktan seçmeli'); wait('Alıştırma'); shot('12-oyun'); tap('Kitaplar')
 adb('shell', 'pm', 'grant', P, 'android.permission.POST_NOTIFICATIONS')
-tap('İstatistik'); wait('Gün üst üste'); shot('13-istatistik')
+tap('İstatistik'); wait('Aylık ve yıllık karne'); shot('13-istatistik')
 def reveal_up(text):
-    for _ in range(6):
+    for _ in range(9):
         if find(text): return
         swipe_up()
+# Seviye testi: yanlış cevaplarla biter ve seviye uygulanır
+reveal_up('Almanca'); tap('Almanca'); reveal_up('Seviyemi ölç'); tap('Seviyemi ölç'); wait('seviye testi'); shot('13-test')
+for _ in range(2): reveal_up('Bilmiyorum'); tap('Bilmiyorum')
+wait('Tahmini kelime'); tap('Bu seviyeyi kullan'); wait('Seviyemi ölç')
 reveal_up('Günlük hatırlatma'); swipe_up()
 # Kaydırmalı seçiciler: hedef ve hatırlatma saati
 tap('+'); wait('Tamam'); shot('14-hedef'); tap('Tamam')

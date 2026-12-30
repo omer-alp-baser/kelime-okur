@@ -13,6 +13,7 @@ const get = (w) => {
 export const lookup = (word) => findEntries(word, get, forms());
 export const phrasesAt = (sentence, offset) => findPhrases(sentence, offset, phrases(), forms());
 export const lookupPhrase = (text) => matchPhrase(tokenize(text).map((x) => normalize(x.w)), phrases(), forms());
+export const baseOf = (word) => forms()[word];
 export const levelFor = (word) => levelOf(word, cefr(), forms());
 export const analyze = (paragraphs) => analyzeBook(paragraphs, cefr(), forms());
 

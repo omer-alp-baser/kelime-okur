@@ -237,6 +237,24 @@ const rep = monthReport({ '2026-12-01': { seconds: 3600, added: 5, reviews: 2 },
 assert.deepStrictEqual([rep.title, rep.minutes, rep.words, rep.days, rep.books.length], ['Aralık 2026', 60, 5, 1, 1]);
 console.log('v3.0 testleri geçti');
 
+// v4.7: seviye testi ve dil başına seviye
+copyFileSync('src/leveltest.js', `${dir}/leveltest.mjs`);
+const { makeTest, testResult } = await import(pathToFileURL(dir + '/leveltest.mjs'));
+const pool = Object.fromEntries(['A1', 'A2', 'B1', 'B2', 'C1'].map((l) => [l, Array.from({ length: 8 }, (_, i) => ({ word: l + i, meaning: l + 'm' + i }))]));
+const qs = makeTest(pool);
+assert.strictEqual(qs.length, 25);
+assert(qs.every((q) => q.options.length === 4 && q.options.includes(q.meaning) && new Set(q.options).size === 4));
+const yes = (n) => Array(n).fill(true);
+assert.strictEqual(testResult(qs, yes(25)), 'C1');
+assert.strictEqual(testResult(qs, [false, false]), 'A1');
+assert.strictEqual(testResult(qs, [...yes(10), false, false]), 'A2');
+assert.strictEqual(testResult(qs, [...yes(4), false, ...yes(3)]), null);
+const { userLevel } = await import(pathToFileURL(dir + '/level.mjs'));
+assert.deepStrictEqual([userLevel({ level: 'B1', levels: { de: 'A2' } }, 'de'), userLevel({ level: 'B1', levels: { de: 'A2' } }, 'fr')], ['A2', 'B1']);
+const some = analyzeEu(['haus haus xyz'], (w) => (w === 'haus' ? 9000 : 0), 'de', (w) => w === 'haus');
+assert.deepStrictEqual([some.percent.C1 > 0, some.mine.C1, some.mine.A1 > 0], [true, 0, true]);
+console.log('v4.7 testleri geçti');
+
 // v4.0: seri dondurma, takvim, arama, süre tahmini, adlar, sesi takip, paylaşım
 for (const m of ['search', 'pace', 'names', 'article', 'badges']) {
   writeFileSync(`${dir}/${m}-4.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./stats'", "'./stats.mjs'"));

@@ -5,6 +5,7 @@ import Cover from './Cover';
 import { SCENES, nextTime, timeName } from './card/styles';
 import { matches } from './search';
 import { difficultyLabel } from './unknown';
+import { userLevel } from './level';
 import { streak } from './stats';
 import { day } from './srs';
 import { Button, Card, Choice, Icon, IconButton, Label, SERIF, SearchBox, Sheet, Title } from './ui';
@@ -43,7 +44,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
               {!!b.audio && <IconButton t={t} size={32} icon="headphones" name={`${b.title} sesli kitap`} active={!!b.audioReady} onPress={() => setListening(b.id)} />}
             </View>
             <Text style={{ color: t.sub, fontSize: 13 }}>{meta}</Text>
-            {!!b.diff && <Text style={{ color: t.accent, fontSize: 12 }}>{difficultyLabel(b.diff, prefs.level)}</Text>}
+            {!!b.diff && <Text style={{ color: t.accent, fontSize: 12 }}>{difficultyLabel(b.diff, userLevel(prefs, b.diff.lang || b.lang))}</Text>}
             {percent > 0 && (
               <View style={{ height: 4, borderRadius: 2, backgroundColor: t.line }}>
                 <View style={{ height: 4, borderRadius: 2, width: `${percent}%`, backgroundColor: t.accent }} />

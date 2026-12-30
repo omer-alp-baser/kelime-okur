@@ -7,6 +7,9 @@ import { EMPTY_DAY, history, isActive, monthDays, totals, week } from './stats';
 import { badges } from './badges';
 import { MONTHS, monthKey } from './report';
 import { day } from './srs';
+import { LANGS } from './lang';
+import { userLevel } from './level';
+import LevelTest from './LevelTest';
 import Wheel from './Wheel';
 import { Button, Card, Choice, Icon, IconButton, Label, Sheet, Title } from './ui';
 
@@ -32,6 +35,9 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
       <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center' }}>{label}</Text>
     </Card>
   );
+  const [lang, setLang] = useState('en');
+  const [testing, setTesting] = useState(false);
+  const setLevel = (level) => onChange({ levels: { ...prefs.levels, [lang]: level } });
   const [picker, setPicker] = useState(null); // { kind: 'time' | 'goal', hour, minute }
   const at = { hour: 19, minute: 0, ...prefs.remind };
   const run = history(stats);
@@ -68,7 +74,12 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
           </Card>
           <Button t={t} icon="award" label="Aylık ve yıllık karne" onPress={onReport} />
           {Platform.OS === 'android' && <Button t={t} ghost icon="layout" label="Widget'ı ana ekrana ekle" onPress={() => { if (!pinWidget()) Alert.alert('Widget', 'Ana ekranda boş bir yere basılı tutup Widget\'lar listesinden Kelime Okur\'u seç.'); }} />}
-          <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={prefs.level} options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v) => [v, v])} onChange={(level) => onChange({ level })} />
+          <Card t={t} style={{ gap: 10 }}>
+            <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={lang} options={Object.entries(LANGS).map(([code, x]) => [code, x.name])} onChange={setLang} />
+            <Choice t={t} label={`${LANGS[lang].name} seviyesi`} icon="bar-chart" value={userLevel(prefs, lang)}
+              options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v, i) => [v, lang === 'ja' ? `N${5 - i}` : v])} onChange={setLevel} />
+            {lang !== 'ja' && <Button t={t} ghost icon="check-square" label="Seviyemi ölç" onPress={() => setTesting(true)} />}
+          </Card>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {number(run.streak, 'Gün üst üste')}
             {number(today.added, 'Bugün eklenen kelime')}
@@ -145,6 +156,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
             </View>
           </Card>
         </ScrollView>
+        {testing && <LevelTest t={t} prefs={prefs} lang={lang} onClose={() => setTesting(false)} onDone={(level) => { setLevel(level); setTesting(false); }} />}
         {picker && (
           <Sheet t={t} prefs={prefs} title={picker.kind === 'time' ? 'Hatırlatma saati' : 'Günlük hedefin'} onClose={() => setPicker(null)}>
             <Wheel t={t} columns={picker.kind === 'time' ? [

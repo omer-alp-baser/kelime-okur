@@ -39,6 +39,7 @@ import Stats from './src/Stats';
 import { findRecording } from './src/librivox';
 import { difficulty } from './src/difficulty';
 import { difficultyLabel } from './src/unknown';
+import { userLevel } from './src/level';
 import ReportCard from './src/ReportCard';
 import { updateWidget } from './src/widget';
 import { isJapanese } from './src/ja/segment';
@@ -357,21 +358,24 @@ export default function App() {
   };
 
   // Zorluk etiketi: kitaplar teker teker, arayüzü bekletmeden hesaplanır
-  const unmeasured = books.find((b) => !b.diff && !b.id.startsWith('sample'));
+  // Bildiğin kelime sayısı değişen dilin kitapları yeniden ölçülür
+  const knownCount = (lang) => known.filter((k) => (k.lang || 'en') === lang).length;
+  const unmeasured = books.find((b) => !b.id.startsWith('sample') && (!b.diff || (!b.diff.failed && b.diff.k !== knownCount(b.diff.lang))));
   const measuring = !!unmeasured && !book;
   useEffect(() => {
     if (!ready || !measuring) return;
     const timer = setTimeout(async () => {
       try {
         const paragraphs = await store.loadBook(unmeasured.id);
-        updateBook(unmeasured.id, { diff: difficulty(paragraphs, prefs.langs?.[unmeasured.id] || unmeasured.lang || languageOf(paragraphs), known) });
-      } catch { updateBook(unmeasured.id, { diff: {} }); }
+        const lang = prefs.langs?.[unmeasured.id] || unmeasured.lang || languageOf(paragraphs);
+        updateBook(unmeasured.id, { diff: { ...difficulty(paragraphs, lang, known), lang, k: knownCount(lang) } });
+      } catch { updateBook(unmeasured.id, { diff: { failed: true } }); }
     }, 1500);
     return () => clearTimeout(timer);
-  }, [ready, measuring, unmeasured?.id]);
+  }, [ready, measuring, unmeasured?.id, known.length]);
   const measure = async (r, lang) => {
     const text = await fetchWithTimeout(r.url, 40000);
-    return difficultyLabel(difficulty(parseText(text), lang, known), prefs.level);
+    return difficultyLabel(difficulty(parseText(text), lang, known), userLevel(prefs, lang));
   };
 
   // Ana ekran widget'ı güncel tutulur

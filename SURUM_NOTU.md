@@ -1,4 +1,5 @@
-## Kelime Okur 4.6
+## Kelime Okur 4.7
 
-- **Yeni bildirim simgesi:** hatırlatma ve sesli kitap bildirimlerinde durum çubuğunda artık Kelime Okur'un kendi simgesi görünür.
-- **Temalı ana ekran simgesi:** Android 13 ve üstünde "Temalı simgeler" açıksa uygulama simgesi duvar kâğıdının renklerine uyar.
+- **Her dile ayrı kelime seviyesi:** İstatistik ekranında dili seç, seviyeni ayarla. Kitaplıktaki zorluk etiketi kitabın diline göre hesaplanır.
+- **Seviye testi:** İngilizce, Almanca, Fransızca ve İspanyolcada "Seviyemi ölç" ile kısa bir kelime testi çöz. Japoncada seviyeyi elle seçersin.
+- **Bildiğin kelimeler her dilde sayılıyor:** "Biliyorum" dediklerin kitabın "bilmediğin kelime" oranından düşer.

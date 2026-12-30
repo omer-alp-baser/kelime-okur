@@ -1,5 +1,5 @@
 // Kitabın zorluğu: seviyesi ve seviyene göre bilmediğin kelimelerin yaklaşık payı
-import { analyze, levelFor } from './dict';
+import { analyze, baseOf, levelFor } from './dict';
 import { analyzeBookEu } from './eu';
 import { analyzeJa } from './ja';
 import { LEVELS } from './level';
@@ -15,16 +15,16 @@ function sample(paragraphs, limit = 120000) {
 // share: A1…C2 ve listede olmayanlar ('?') için kelime yüzdeleri
 export function difficulty(paragraphs, lang, known = []) {
   const text = sample(paragraphs);
+  const skip = new Set(known.filter((k) => (k.lang || 'en') === lang).flatMap((k) => [k.word, k.form]).filter(Boolean).map((w) => w.toLowerCase()));
   if (lang === 'ja') {
-    const { level, percent } = analyzeJa(text);
-    return { level, share: [...['N5', 'N4', 'N3', 'N2', 'N1'].map((l) => percent[l] || 0), 0, percent['?'] || 0] };
+    const { level, mine } = analyzeJa(text, skip);
+    return { level, share: [...['N5', 'N4', 'N3', 'N2', 'N1'].map((l) => mine[l] || 0), 0, mine['?'] || 0] };
   }
   if (EU.includes(lang)) {
-    const { level, percent } = analyzeBookEu(lang, text);
-    return { level, share: [...LEVELS, '?'].map((l) => percent[l] || 0) };
+    const { level, mine } = analyzeBookEu(lang, text, skip);
+    return { level, share: [...LEVELS, '?'].map((l) => mine[l] || 0) };
   }
   const { level } = analyze(text);
-  const skip = new Set(known.filter((k) => (k.lang || 'en') === 'en').flatMap((k) => [k.word, k.form]));
   const lower = new Set();
   const counts = new Map();
   for (const p of text) {
@@ -37,7 +37,7 @@ export function difficulty(paragraphs, lang, known = []) {
   const share = [0, 0, 0, 0, 0, 0, 0];
   let total = 0;
   for (const [w, n] of counts) {
-    const found = skip.has(w) ? 'A1' : levelFor(w);
+    const found = skip.has(w) || skip.has(baseOf(w)) ? 'A1' : levelFor(w);
     if (!found && !lower.has(w)) continue; // özel isim
     share[found ? LEVELS.indexOf(found) : 6] += n;
     total += n;

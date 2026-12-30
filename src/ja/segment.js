@@ -91,8 +91,9 @@ export const isJapanese = (paragraphs) => {
 export const JLPT = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
 // Kitabın baş kısmındaki içerik kelimelerine göre tahmini JLPT seviyesi
-export function analyzeJapanese(paragraphs, segment, head, limit = 20000) {
+export function analyzeJapanese(paragraphs, segment, head, limit = 20000, known = new Set()) {
   const byLevel = Object.fromEntries([...JLPT, '?'].map((l) => [l, 0]));
+  const own = { ...byLevel };
   let total = 0, read = 0;
   const unique = new Set();
   for (const p of paragraphs) {
@@ -102,6 +103,7 @@ export function analyzeJapanese(paragraphs, segment, head, limit = 20000) {
       if (!t.word || t.particle) continue;
       const level = head(t.base)?.[4];
       byLevel[level ? `N${level}` : '?']++;
+      own[known.has(t.base) ? 'N5' : level ? `N${level}` : '?']++;
       total++;
       unique.add(t.base);
     }
@@ -111,7 +113,8 @@ export function analyzeJapanese(paragraphs, segment, head, limit = 20000) {
   const listed = total - byLevel['?'];
   const level = (listed && byLevel['?'] / total <= 0.35 && JLPT.find((l) => { sum += byLevel[l]; return sum / listed >= 0.9; })) || 'N1';
   const percent = Object.fromEntries(Object.entries(byLevel).map(([l, c]) => [l, total ? Math.round((c / total) * 100) : 0]));
-  return { level, percent, total, unique: unique.size, sampled: read >= limit };
+  const mine = Object.fromEntries(Object.entries(own).map(([l, c]) => [l, total ? (c / total) * 100 : 0]));
+  return { level, percent, mine, total, unique: unique.size, sampled: read >= limit };
 }
 
 export const kanjiIn = (word, table) => [...new Set(word)].filter((c) => has(table, c)).map((c) => ({ c, meanings: table[c][0], on: table[c][1], kun: table[c][2], level: table[c][3] }));
