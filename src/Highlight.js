@@ -29,15 +29,15 @@ export function NoteCard({ t, prefs, quote, note, color, onSave, onDelete, onClo
   return (
     <Modal transparent animationType="fade" onRequestClose={leave} onShow={() => setTimeout(() => input.current?.focus(), 150)}>
       <Pressable accessibilityLabel="Kapat" onPress={leave} style={backdrop} />
-      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 56, paddingHorizontal: 20 }}>
+      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 12, paddingHorizontal: 20 }}>
         <View style={{ backgroundColor: t.card, borderRadius: 24, padding: 18, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Title t={t} style={{ flex: 1 }}>Not</Title>
             <IconButton t={t} size={36} icon="x" name="Vazgeç" onPress={onClose} />
           </View>
-          <Text numberOfLines={3} style={{ color: t.text, fontStyle: 'italic', backgroundColor: highlightColor(t, picked) }}>{quote}</Text>
+          <Text numberOfLines={2} style={{ color: t.text, fontStyle: 'italic', backgroundColor: highlightColor(t, picked) }}>{quote}</Text>
           <TextInput ref={input} value={text} onChangeText={setText} multiline placeholder="Notunu yaz" placeholderTextColor={t.sub} accessibilityLabel="Notunu yaz"
-            style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 12, minHeight: 80, maxHeight: 140, textAlignVertical: 'top', color: t.text, fontSize: 16 }} />
+            style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 12, minHeight: 64, maxHeight: 110, textAlignVertical: 'top', color: t.text, fontSize: 16 }} />
           <Dots t={t} selected={picked} onPick={setPicked} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {!!onDelete && <Button t={t} ghost flex={1} icon="trash-2" label="Çizgiyi sil" onPress={onDelete} />}
