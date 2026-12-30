@@ -258,6 +258,10 @@ def seed_speech():
 seed_speech()
 tap('Eslesme', 60); wait('1 / '); tap('Sesli oku'); time.sleep(3)
 adb('shell', 'input', 'keyevent', '127'); time.sleep(2)
+# Oynatıcı küçülüp büyüyebilmeli
+tap('Oynatıcıyı küçült'); wait('Oynatıcıyı büyüt'); shot('33-kucuk')
+if find('Uyku'): fail('oynatici kuculmedi')
+tap('Oynatıcıyı büyüt'); wait('Uyku')
 tap('Otomatik eşitle'); shot('33-model-onayi')
 tap('Modeli indir')
 started = time.time(); wait('Eşitlendi', 420); shot('34-esitlendi')

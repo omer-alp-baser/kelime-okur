@@ -1,18 +1,18 @@
 // İndirilen sesli kitabın oynatıcısı; ekran kapalıyken ve kilit ekranından da çalışır
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import Cover from './Cover';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import { clock } from './librivox';
 import { audioUri } from './storage';
-import { Button, IconButton } from './ui';
+import { Button, Icon, IconButton } from './ui';
 
 const SLEEP = [['Kapalı', 0], ['15 dk', 15], ['30 dk', 30], ['45 dk', 45], ['60 dk', 60], ['Bölüm sonu', 'end']];
 
 const REPEATS = { off: 'Tekrar: Kapalı', last: 'Son 15 sn', section: 'Tekrar: Bölüm' };
 
-export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follow, onFollow, onSync, auto }) {
+export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follow, onFollow, onSync, auto, small, onSmall }) {
   const { sections } = book.audio;
   const [sources] = useState(() => sections.map((_, i) => ({ uri: audioUri(book.id, i) })));
   const player = useAudioPlaylist({ sources });
@@ -99,6 +99,19 @@ export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follo
           <Cover book={book} width={200} />
         </View>
       </View>
+      {small ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconButton t={t} size={36} icon={status.playing ? 'pause' : 'play'} name={status.playing ? 'Sesi duraklat' : 'Sesi sürdür'} onPress={() => (status.playing ? player.pause() : player.play())} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Oynatıcıyı büyüt" onPress={() => onSmall(false)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
+            <Text numberOfLines={1} style={{ flex: 1, color: t.sub }}>{index + 1}/{sections.length} · {sections[index].title}</Text>
+            <Text style={{ color: t.text, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)}</Text>
+            <Icon name="chevron-up" size={20} color={t.sub} />
+          </Pressable>
+        </View>
+      ) : (<>
+      <Pressable accessibilityRole="button" accessibilityLabel="Oynatıcıyı küçült" hitSlop={8} onPress={() => { setOpen(false); onSmall(true); }} style={{ alignSelf: 'stretch', alignItems: 'center' }}>
+        <Icon name="chevron-down" size={22} color={t.sub} />
+      </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <IconButton t={t} size={36} icon="skip-back" name="Önceki bölüm" disabled={index === 0} onPress={() => go(index - 1)} />
         <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: t.sub }}>{index + 1}/{sections.length} · {sections[index].title}</Text>
@@ -125,6 +138,7 @@ export default function AudioBar({ t, book, from, onSave, onRobot, onTick, follo
           {SLEEP.map(([name, value]) => <Button key={name} t={t} small ghost={sleep !== value} label={name} onPress={() => choose(value)} />)}
         </View>
       )}
+      </>)}
     </View>
   );
 }

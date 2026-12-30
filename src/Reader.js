@@ -518,7 +518,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
       </View>
       {listening && human && (
         <AudioBar t={t} book={book} from={listening} onSave={(audioAt) => onBook({ audioAt })} onRobot={() => { setListening(null); onBook({ voice: 'tts' }); }}
-          onTick={hear} follow={follow} onFollow={() => setFollow(!follow)}
+          onTick={hear} small={!!prefs.audioSmall} onSmall={(audioSmall) => onPrefs({ audioSmall })} follow={follow} onFollow={() => setFollow(!follow)}
           onSync={() => { setFollow(false); setStart(null); setSyncing(true); }}
           auto={canAuto ? { on: auto, text: percent === null ? autoText : `Model indiriliyor %${percent}`, open: () => setAutoOpen(true) } : null} />
       )}
