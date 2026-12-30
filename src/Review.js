@@ -6,13 +6,17 @@ import { speechOf } from './lang';
 import { wordLang } from './wordlang';
 import { choices, cloze, isRight } from './practice';
 import { Button, Card, Choice, Empty, SERIF } from './ui';
+import Practice from './Practice';
 
 const MODES = [['card', 'Kart'], ['pick', 'Çoktan seçmeli'], ['listen', 'Dinle yaz'], ['cloze', 'Boşluk doldur']];
 // Kart sayısı azken seçenekleri tamamlamak için
 const FILLERS = ['deniz', 'anahtar', 'yavaşça', 'cesur', 'hatırlamak', 'pencere', 'sessiz', 'yolculuk'].map((meaning) => ({ meaning, lang: '-' }));
 const say = (card) => { Speech.stop(); Speech.speak(card.reading || card.word, { language: speechOf(wordLang(card)) }); };
 
-export default function Review({ t, saved, onReview }) {
+const VIEWS = [['cards', 'Kart tekrarı'], ['practice', 'Alıştırmalar']];
+
+export default function Review({ t, saved, onReview, data, onActivity, onLapse }) {
+  const [view, setView] = useState('cards');
   const [mode, setMode] = useState('card');
   const [shown, setShown] = useState(false);
   const [input, setInput] = useState('');
@@ -90,8 +94,11 @@ export default function Review({ t, saved, onReview }) {
     );
   };
 
+  const header = <Choice t={t} value={view} options={VIEWS} onChange={(v) => { setView(v); reset(); }} />;
+  if (view === 'practice') return <Practice t={t} data={data} header={header} onActivity={onActivity} onLapse={onLapse} />;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+      {header}
       {saved.length > 0 && <Choice t={t} value={mode} options={MODES} onChange={(v) => { setMode(v); reset(); }} />}
       {body()}
     </ScrollView>

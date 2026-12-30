@@ -402,6 +402,9 @@ export default function App() {
     if (!next) setKnown((k) => [card, ...without(k, card)]);
   };
 
+  // Alıştırmada yanılınca kart "zor" sayılır, bilince borcu azalır; tekrar takvimi değişmez
+  const lapse = (card, ok) => setSaved((s) => s.map((c) => (sameWord(c, card) ? { ...c, lapses: Math.max(0, (c.lapses || 0) + (ok ? -1 : 1)) } : c)));
+
   const here = (n) => n.bookId === book.id && n.p === selection.paragraph;
   // Cümlenin çizgisi, yoksa dokunulan kelimeyi kapsayan serbest çizgi
   const note = book && selection ? notes.find((n) => here(n) && n.sentence === selection.sentence)
@@ -442,7 +445,7 @@ export default function App() {
                   stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)}
                   downloads={downloads} onDownloadAudio={downloadAudio} onDeleteAudio={removeAudio} />
               ) : tab === 'review' ? (
-                <Review t={t} saved={saved} onReview={answer} />
+                <Review t={t} saved={saved} onReview={answer} data={{ saved, books, prefs }} onActivity={activity} onLapse={lapse} />
               ) : tab === 'words' ? (
                 <Words t={t} saved={saved} known={known} onRemove={(x) => setSaved((s) => without(s, x))} onForget={(x) => setKnown((k) => without(k, x))}
                   onLang={(x, lang) => {

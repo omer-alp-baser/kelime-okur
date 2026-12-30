@@ -78,7 +78,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
             <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={lang} options={Object.entries(LANGS).map(([code, x]) => [code, x.name])} onChange={setLang} />
             <Choice t={t} label={`${LANGS[lang].name} seviyesi`} icon="bar-chart" value={userLevel(prefs, lang)}
               options={['A1', 'A2', 'B1', 'B2', 'C1'].map((v, i) => [v, lang === 'ja' ? `N${5 - i}` : v])} onChange={setLevel} />
-            {lang !== 'ja' && <Button t={t} ghost icon="check-square" label="Seviyemi ölç" onPress={() => setTesting(true)} />}
+            <Button t={t} ghost icon="check-square" label="Seviyemi ölç" onPress={() => setTesting(true)} />
           </Card>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {number(run.streak, 'Gün üst üste')}

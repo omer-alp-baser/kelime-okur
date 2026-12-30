@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { LANGS } from './lang';
-import { makeTest, testResult } from './leveltest';
+import { makeTest, testResult, TEST_LEVELS } from './leveltest';
 import { testPool } from './testwords';
 import { Button, Sheet, SERIF } from './ui';
 
@@ -14,7 +14,7 @@ export default function LevelTest({ t, prefs, lang, onDone, onClose }) {
     <Sheet t={t} prefs={prefs} title={`${LANGS[lang].name} seviye testi`} onClose={onClose}>
       {result ? (
         <>
-          <Text style={{ color: t.accent, fontSize: 40, fontWeight: '700', textAlign: 'center' }}>{result}</Text>
+          <Text style={{ color: t.accent, fontSize: 40, fontWeight: '700', textAlign: 'center' }}>{lang === 'ja' ? `N${5 - TEST_LEVELS.indexOf(result)}` : result}</Text>
           <Text style={{ color: t.sub, textAlign: 'center' }}>Tahmini kelime seviyen. Dil bilgisi ve konuşmayı ölçmez.</Text>
           <Button t={t} icon="check" label="Bu seviyeyi kullan" onPress={() => onDone(result)} />
         </>

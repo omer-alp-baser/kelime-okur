@@ -295,4 +295,17 @@ tap('Not ekle'); time.sleep(2); adb('shell', 'input', 'text', 'denemenotu'); tim
 back()  # klavyeyi kapat; klavye yoksa geri tuşu notu kaydedip pencereyi kapatır
 if find('Kaydet'): tap('Kaydet')
 wait('✎'); shot('37-cizili')
+
+# Alıştırmalar: cümle kurma açılır, gölgelemede mikrofon kaydı modele kadar gider (sanal mikrofon sessizdir)
+back(); wait('Kitap Ekle'); adb('shell', 'pm', 'grant', P, 'android.permission.RECORD_AUDIO')
+tap('Tekrar'); tap('Alıştırmalar')
+def reach(text):
+    for _ in range(9):
+        if clear(text): return
+        swipe_up()
+reach('Cümle kurma'); tap('Cümle kurma'); wait('Kelimelere sırayla', 60); shot('38-kurma'); back()
+wait('Alıştırmalar'); tap('Kart tekrarı'); tap('Alıştırmalar')
+reach('Gölgeleme'); tap('Gölgeleme'); wait('Dinle, sonra', 60)
+reach('Konuş'); tap('Konuş'); time.sleep(4); reach('Bitirdim'); shot('39-kayit'); tap('Bitirdim')
+wait('Bir daha söyle', 180); shot('40-golge')
 print('BASARILI')

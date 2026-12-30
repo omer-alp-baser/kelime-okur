@@ -255,6 +255,24 @@ const some = analyzeEu(['haus haus xyz'], (w) => (w === 'haus' ? 9000 : 0), 'de'
 assert.deepStrictEqual([some.percent.C1 > 0, some.mine.C1, some.mine.A1 > 0], [true, 0, true]);
 console.log('v4.7 testleri geçti');
 
+// v5.0: alıştırmalar
+for (const m of ['exercise', 'practice', 'verbs']) writeFileSync(`${dir}/${m}-5.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./practice'", "'./practice-5.mjs'"));
+const ex = await import(pathToFileURL(dir + '/exercise-5.mjs'));
+assert.deepStrictEqual(ex.latinWords("L'été, don't stop-now!"), ["L'été", "don't", 'stop-now']);
+assert.deepStrictEqual(ex.compare(['I', 'am', 'here'], ['i', 'am', 'here']), { hit: [true, true, true], right: 3, ok: true });
+assert.deepStrictEqual(ex.compare(['a', 'b', 'c', 'd'], ['a', 'x', 'c']).hit, [true, false, true, false]);
+assert.strictEqual(ex.compare(['a'], ['a', 'b']).ok, false);
+assert.strictEqual(ex.units('猫です。', 'ja').length, 3);
+assert.deepStrictEqual(ex.usable(['“The cat sat down.”', 'Too short.', 'The cat sat down.'], 'en'), ['The cat sat down.']);
+assert(!ex.sameOrder(ex.scramble(['a', 'b', 'c']), ['a', 'b', 'c']));
+assert.deepStrictEqual(ex.hardCards([{ w: 1 }, { w: 2, lapses: 1 }, { w: 3, lapses: 3 }]).map((c) => c.w), [3, 2]);
+assert.deepStrictEqual(ex.mix([[1, 2, 3], [], ['a']], 3), [1, 'a', 2]);
+const { VERBS } = await import(pathToFileURL(dir + '/verbs-5.mjs'));
+assert(Object.values(VERBS).every((l) => l.length >= 30 && l.every((r) => r.length === 4 && r.every(Boolean))), 'fiil satırı bozuk');
+const { review: rv } = await import(pathToFileURL(dir + '/srs.mjs'));
+assert.strictEqual(rv({ box: 2, lapses: 1 }, false).lapses, 2);
+console.log('v5.0 testleri geçti');
+
 // v4.0: seri dondurma, takvim, arama, süre tahmini, adlar, sesi takip, paylaşım
 for (const m of ['search', 'pace', 'names', 'article', 'badges']) {
   writeFileSync(`${dir}/${m}-4.mjs`, readFileSync(`src/${m}.js`, 'utf8').replace("'./stats'", "'./stats.mjs'"));

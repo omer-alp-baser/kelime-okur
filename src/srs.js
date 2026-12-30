@@ -14,7 +14,8 @@ export const isDue = (c, today = day()) => !c.due || c.due <= today;
 
 // null dönerse kelime öğrenilmiş demektir
 export function review(card, knew, now) {
-  if (!knew) return { ...card, box: 0, due: day(INTERVALS[0], now) };
+  // lapses: kaç kez yanıldığın ("Zor kelimelerim")
+  if (!knew) return { ...card, box: 0, due: day(INTERVALS[0], now), lapses: (card.lapses || 0) + 1 };
   const box = (card.box || 0) + 1;
   return box >= INTERVALS.length ? null : { ...card, box, due: day(INTERVALS[box], now) };
 }
