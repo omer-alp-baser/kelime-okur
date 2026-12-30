@@ -54,3 +54,13 @@ patch('AudioMediaSessionCallback.kt', '      else -> super.onCustomCommand', `  
         Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
       }
       else -> super.onCustomCommand`);
+
+// Oynatıcı bildiriminde uygulamanın kendi simgesi (iki yerde geçiyor)
+{
+  const file = dir + 'AudioControlsService.kt';
+  const text = fs.readFileSync(file, 'utf8');
+  const find = '.setSmallIcon(androidx.media3.session.R.drawable.media3_icon_circular_play)';
+  const replace = '.setSmallIcon(resources.getIdentifier("ic_kelime", "drawable", packageName))';
+  if (text.includes(find)) fs.writeFileSync(file, text.split(find).join(replace));
+  else if (!text.includes(replace)) throw new Error('expo-audio yaması uygulanamadı: bildirim simgesi');
+}

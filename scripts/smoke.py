@@ -258,6 +258,17 @@ def seed_speech():
 seed_speech()
 tap('Eslesme', 60); wait('1 / '); tap('Sesli oku'); time.sleep(3)
 adb('shell', 'input', 'keyevent', '127'); time.sleep(2)
+# Oynatıcı bildirimi uygulamanın kendi durum çubuğu simgesini kullanmalı
+def check_icon():
+    import glob
+    aapt = sorted(glob.glob(os.environ.get('ANDROID_HOME', '') + '/build-tools/*/aapt2'))
+    res = aapt and subprocess.run([aapt[-1], 'dump', 'resources', sys.argv[1]], capture_output=True, text=True, errors='replace').stdout
+    want = re.search(r'resource (0x[0-9a-f]+) drawable/ic_kelime\b', res or '')
+    got = re.findall(r'pkg=com\.kelimeokur\.app id=(0x[0-9a-f]+)', adb('shell', 'dumpsys', 'notification', '--noredact'))
+    print('EKRAN: bildirim simgesi beklenen', want and want.group(1), 'gorulen', got)
+    if want and got and int(want.group(1), 16) not in [int(g, 16) for g in got]: fail('bildirim simgesi yanlis')
+
+check_icon()
 # Oynatıcı küçülüp büyüyebilmeli
 tap('Oynatıcıyı küçült'); wait('Oynatıcıyı büyüt'); shot('33-kucuk')
 if find('Uyku'): fail('oynatici kuculmedi')

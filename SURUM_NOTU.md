@@ -1,5 +1,4 @@
-## Kelime Okur 4.5
+## Kelime Okur 4.6
 
-- **Sesli kitap oynatıcısı küçülebiliyor:** üstündeki aşağı oka dokun, panel ince bir çubuğa insin. Ses, takip ve eşitleme sürer; sayfa geniş görünür.
-  - Çubukta duraklat düğmesi ve süre kalır. Çubuğa dokununca panel geri açılır.
-  - Tercihin hatırlanır.
+- **Yeni bildirim simgesi:** hatırlatma ve sesli kitap bildirimlerinde durum çubuğunda artık Kelime Okur'un kendi simgesi görünür.
+- **Temalı ana ekran simgesi:** Android 13 ve üstünde "Temalı simgeler" açıksa uygulama simgesi duvar kâğıdının renklerine uyar.
