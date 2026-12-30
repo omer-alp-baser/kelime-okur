@@ -56,26 +56,47 @@ def swipe_up():
 
 def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 
+def seed_speech():
+    import json, shlex
+    story = open('scripts/deneme-konusma.txt').read().split('\n\n')
+    book = {'id': '2', 'title': 'Eslesme', 'status': 'todo', 'lang': 'en', 'audioReady': True, 'voice': 'book',
+            'audio': {'id': '2', 'seconds': 50, 'sections': [{'title': '1', 'url': '', 'seconds': 50}]}}
+    adb('shell', 'am', 'force-stop', P)
+    files = f'/data/data/{P}/files'
+    sql = "insert or replace into catalystLocalStorage(key,value) values('books','%s');" % json.dumps([book])
+    with open('/tmp/book-2.json', 'w') as f: json.dump(story[1:], f)
+    adb('push', '/tmp/book-2.json', '/data/local/tmp/book-2.json')
+    adb('push', 'scripts/deneme-konusma.mp3', '/data/local/tmp/konusma.mp3')
+    cmd = (f'sqlite3 /data/data/{P}/databases/RKStorage {shlex.quote(sql)} && mkdir -p {files}/audio-2 && '
+           f'cp /data/local/tmp/book-2.json {files}/book-2.json && cp /data/local/tmp/konusma.mp3 {files}/audio-2/0.mp3 && '
+           f'chown -R $(stat -c %u:%g {files}) {files}/book-2.json {files}/audio-2 && restorecon -R {files} && echo TAMAM')
+    out = subprocess.run(['adb', 'shell', cmd], capture_output=True, text=True)
+    if 'TAMAM' not in out.stdout: fail('konusma kitabi yazilamadi: ' + out.stdout + out.stderr)
+    adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(8)
 
-def log(): print('LOG:', adb('logcat', '-d', '-s', 'ReactNativeJS:*')[-2500:]); adb('logcat', '-c')
-def state(name): print('DURUM', name, [n.get('text') for n in nodes() if n.get('text') and len(n.get('text')) > 1][:14]); log()
+
+def log(): print('LOG:', adb('logcat', '-d', '-s', 'ReactNativeJS:*')[-1500:]); adb('logcat', '-c')
+def state(name): print('DURUM', name, [n.get('text')[:40] for n in nodes() if n.get('text') and len(n.get('text')) > 1][:16]); log()
+def finger(action, x, y): adb('shell', 'input', 'motionevent', action, str(int(x)), str(int(y)))
+def drag(name):
+    box = next(n.get('bounds') for n in nodes() if 'A note on this' in n.get('text', ''))
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))
+    print('KUTU', name, box)
+    adb('logcat', '-c')
+    finger('DOWN', x1 + 60, y1 + 20); time.sleep(1.2)
+    for k in range(1, 6): finger('MOVE', x1 + 60 + (x2 - x1 - 160) * k / 5, y1 + 20 + 60 * k / 5); time.sleep(0.2)
+    time.sleep(1); finger('UP', x2 - 100, y1 + 80); time.sleep(3); state(name)
+    if find('Not ekle'): back()
 if 'Success' not in adb('install', '-r', sys.argv[1]): fail('kurulamadi')
 adb('shell', 'monkey', '-p', P, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(12)
-wait('Kitabını ekle', 90); tap('Atla')
-def finger(action, x, y): adb('shell', 'input', 'motionevent', action, str(int(x)), str(int(y)))
-for mode in ['tut', 'motionevent', 'draganddrop']:
-    wait('Kitap Ekle', 90); tap('Lighthouse'); wait('1 / '); time.sleep(2); adb('logcat', '-c')
-    box = next(n.get('bounds') for n in nodes() if 'Clara had never' in n.get('text', ''))
-    x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))
-    x, y, ex, ey = x1 + 60, y1 + 20, x2 - 120, y1 + 90
-    print('KUTU', box)
-    if mode == 'tut': adb('shell', 'input', 'swipe', str(x), str(y), str(x), str(y), '1500')
-    elif mode == 'draganddrop': adb('shell', 'input', 'draganddrop', str(x), str(y), str(ex), str(ey), '4000')
-    else:
-        finger('DOWN', x, y); time.sleep(1.2)
-        for k in range(1, 6): finger('MOVE', x + (ex - x) * k / 5, y + (ey - y) * k / 5); time.sleep(0.2)
-        time.sleep(1); finger('UP', ex, ey)
-    time.sleep(3); state(mode)
-    back()
-    if not find('Kitap Ekle'): back()
+wait('Kitabını ekle', 90); tap('Atla'); wait('Kitap Ekle', 90)
+seed_speech()
+tap('Eslesme', 60); wait('1 / '); time.sleep(2)
+drag('once')
+tap('Sesli oku'); time.sleep(3); adb('shell', 'input', 'keyevent', '127'); time.sleep(2)
+tap('Otomatik eşitle'); wait('Modeli indir'); back(); state('modal-kapandi')
+tap('Durdur'); time.sleep(2)
+drag('sesten-sonra')
+time.sleep(20)
+drag('bekledikten-sonra')
 print('BITTI')
