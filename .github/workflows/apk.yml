@@ -53,7 +53,7 @@ jobs:
           path: shots
           retention-days: 7
       # Yayınlanan APK'da yalnızca telefon işlemcileri kalır (x86_64 sanal cihaz içindir), sonra yeniden imzalanır.
-      # Depoya KEYSTORE_BASE64 sırrı eklenirse kendi anahtarımız, eklenmezse eskisi kullanılır.
+      # İmza anahtarı depo sırlarından gelir (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD).
       - name: APK'yı küçült ve imzala
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -66,12 +66,11 @@ jobs:
           cp kelime-okur-test.apk /tmp/dar.apk
           zip -q -d /tmp/dar.apk 'lib/x86_64/*'
           "$tools/zipalign" -p -f 4 /tmp/dar.apk kelime-okur.apk
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/anahtar.jks
-          else
-            cp android/app/debug.keystore /tmp/anahtar.jks
-            KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android
-          fi
+          # Sır eksikse herkesin bildiği deneme anahtarıyla yayın yapmaktansa dur
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "Eksik sır: $v"; exit 1; }
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/anahtar.jks
           export KEYSTORE_PASSWORD KEY_PASSWORD
           "$tools/apksigner" sign --ks /tmp/anahtar.jks --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD kelime-okur.apk
           "$tools/apksigner" verify --print-certs kelime-okur.apk

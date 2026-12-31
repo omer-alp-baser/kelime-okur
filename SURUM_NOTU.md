@@ -1,6 +1,12 @@
-## Kelime Okur 5.1: Güven
+## Kelime Okur 5.2: Kendi imzamız
 
-- **Daha küçük indirme:** APK belirgin biçimde küçüldü.
-- **Yeni sürüm bildirimi:** internet varken yeni sürüm çıktıysa kitaplıkta haber verilir.
-- **Yedek hatırlatması:** iki haftadır yedek almadıysan ve otomatik yedek kapalıysa nazikçe hatırlatır.
-- **Hata ekranı:** beklenmeyen bir hatada yeniden deneyebilir, yedek alabilir ve hata ayrıntısını paylaşabilirsin.
+⚠️ **Bu sürüm eskisinin üstüne kurulamaz.** Bir kereye mahsus şunu yap:
+
+1. Eski uygulamada **Aa → Yedek al** ile dosyayı Drive'a ya da İndirilenler'e kaydet.
+2. Eski uygulamayı sil.
+3. Bu APK'yı kur.
+4. **Aa → Geri yükle** ile yedek dosyasını seç.
+
+Yedeğe kapak resimleri, ses dosyaları ve görünüm ayarları girmez.
+
+**Neden?** Uygulama artık herkesin bildiği deneme anahtarıyla değil, kendi anahtarımızla imzalanıyor. Böylece başkası güncelleme gibi kurulan sahte bir APK hazırlayamaz. Sonraki sürümler yine üstüne kurulur.
