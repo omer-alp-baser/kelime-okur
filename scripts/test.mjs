@@ -363,3 +363,13 @@ assert.deepStrictEqual(wordBounds('the sea, and', 5), [4, 7]);
 assert.deepStrictEqual(wordBounds('the sea, and', 8), [4, 7]);
 assert.deepStrictEqual(wordBounds("don't go", 2), [0, 5]);
 console.log('Çizim testleri geçti');
+
+// Sürüm karşılaştırma ve yedek hatırlatması
+for (const m of ['update', 'reminders']) writeFileSync(`${dir}/${m}.mjs`, readFileSync(`src/${m}.js`, 'utf8'));
+const { isNewer } = await import(pathToFileURL(dir + '/update.mjs'));
+const { needsBackup } = await import(pathToFileURL(dir + '/reminders.mjs'));
+assert.ok(isNewer('v5.10', '5.9') && isNewer('v6.0', '5.9'));
+assert.ok(!isNewer('v5.1', '5.1') && !isNewer('v5.0', '5.1') && !isNewer(null, '5.1'));
+assert.ok(needsBackup({}, 12, 0) && !needsBackup({}, 3, 1) && !needsBackup({ backupDir: {} }, 12, 0));
+assert.ok(!needsBackup({ savedAt: Date.now() }, 12, 0) && needsBackup({ backupAsked: Date.now() - 15 * 86400000 }, 12, 0));
+console.log('Sürüm ve yedek hatırlatma testleri geçti');

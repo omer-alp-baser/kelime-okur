@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, BackHandler, Pressable, Text, View } from 'react-native';
+import { Alert, AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as DocumentPicker from 'expo-document-picker';
@@ -45,6 +45,9 @@ import ReportCard from './src/ReportCard';
 import { updateWidget } from './src/widget';
 import { isJapanese } from './src/ja/segment';
 import { detectLanguage } from './src/eu/core';
+import { APK_URL, isNewer, latestVersion } from './src/update';
+import { needsBackup } from './src/reminders';
+import app from './app.json';
 
 const languageOf = (paragraphs) => (isJapanese(paragraphs) ? 'ja' : detectLanguage(paragraphs));
 
@@ -214,6 +217,7 @@ export default function App() {
     await show('Yedek hazırlanıyor…');
     const data = await backupData();
     await shareFile('kelime-okur-yedek.json', JSON.stringify(data), 'application/json');
+    changePrefs({ savedAt: Date.now() });
   }, 'Yedek alınamadı');
 
   const autoBackup = async (folder = prefs.backupDir, force = false) => {
@@ -234,6 +238,21 @@ export default function App() {
     const sub = AppState.addEventListener('change', (s) => { if (s !== 'inactive') latest.current(); });
     return () => sub.remove();
   }, [ready]);
+  const [newVersion, setNewVersion] = useState(null);
+  useEffect(() => {
+    if (!ready || WEB) return;
+    latestVersion().then((tag) => { if (tag && isNewer(tag, app.expo.version)) setNewVersion(tag); });
+  }, [ready]);
+  const notices = [
+    newVersion && prefs.skipVersion !== newVersion && {
+      icon: 'download-cloud', text: `Yeni sürüm hazır: ${newVersion}`, action: 'İndir',
+      onAction: () => Linking.openURL(APK_URL).catch(() => {}), onClose: () => changePrefs({ skipVersion: newVersion }),
+    },
+    needsBackup(prefs, saved.length, books.length) && {
+      icon: 'save', text: 'Kelimelerin yalnızca bu cihazda. Bir yedek al.', action: 'Yedek al',
+      onAction: () => backup(), onClose: () => changePrefs({ backupAsked: Date.now() }),
+    },
+  ].filter(Boolean);
   const chooseFolder = async () => {
     let folder;
     try { folder = await store.pickFolder(); } catch { return; } // vazgeçildi
@@ -442,7 +461,7 @@ export default function App() {
           <>
             <View style={{ flex: 1 }}>
               {tab === 'library' ? (
-                <Library t={t} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
+                <Library t={t} notices={notices} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
                   onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook}
                   stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)}
                   downloads={downloads} onDownloadAudio={downloadAudio} onDeleteAudio={removeAudio} />

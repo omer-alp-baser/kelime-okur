@@ -13,7 +13,7 @@ import { Button, Card, Choice, Icon, IconButton, Label, SERIF, SearchBox, Sheet,
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, downloads, onDownloadAudio, onDeleteAudio }) {
+export default function Library({ t, notices = [], prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, downloads, onDownloadAudio, onDeleteAudio }) {
   const [shelf, setShelf] = useState('all');
   const [editing, setEditing] = useState(null);
   const [tag, setTag] = useState('');
@@ -70,6 +70,16 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
         <IconButton t={t} text="Aa" name="Görünüm" onPress={onSettings} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        {notices.map((n) => (
+          <Card key={n.icon} t={t} style={{ gap: 8, borderColor: t.accent }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Icon name={n.icon} size={18} color={t.accent} />
+              <Text style={{ flex: 1, color: t.text }}>{n.text}</Text>
+              <IconButton t={t} size={32} icon="x" name="Bildirimi kapat" onPress={n.onClose} />
+            </View>
+            <Button t={t} small label={n.action} onPress={n.onAction} />
+          </Card>
+        ))}
         <Pressable onPress={onImport} accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.accent, borderRadius: 16, padding: 18, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="file-plus" size={26} color={t.onAccent} />

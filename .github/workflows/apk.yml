@@ -34,9 +34,9 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.version=process.argv[1];a.expo.android.versionCode=Number(process.argv[2]);fs.writeFileSync('app.json',JSON.stringify(a,null,2))" "$version" "$GITHUB_RUN_NUMBER"
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64 -Pexpo.useLegacyPackaging=true
         working-directory: android
-      - run: cp android/app/build/outputs/apk/release/app-release.apk kelime-okur.apk
+      - run: cp android/app/build/outputs/apk/release/app-release.apk kelime-okur-test.apk
       # Açılmayan bir APK yayınlanmasın diye önce sanal cihazda denenir
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -45,13 +45,39 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          script: python3 scripts/smoke.py kelime-okur.apk
+          script: python3 scripts/smoke.py kelime-okur-test.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ekranlar
           path: shots
           retention-days: 7
+      # Yayınlanan APK'da yalnızca telefon işlemcileri kalır (x86_64 sanal cihaz içindir), sonra yeniden imzalanır.
+      # Depoya KEYSTORE_BASE64 sırrı eklenirse kendi anahtarımız, eklenmezse eskisi kullanılır.
+      - name: APK'yı küçült ve imzala
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp kelime-okur-test.apk /tmp/dar.apk
+          zip -q -d /tmp/dar.apk 'lib/x86_64/*'
+          "$tools/zipalign" -p -f 4 /tmp/dar.apk kelime-okur.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/anahtar.jks
+          else
+            cp android/app/debug.keystore /tmp/anahtar.jks
+            KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android
+          fi
+          export KEYSTORE_PASSWORD KEY_PASSWORD
+          "$tools/apksigner" sign --ks /tmp/anahtar.jks --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD kelime-okur.apk
+          "$tools/apksigner" verify --print-certs kelime-okur.apk
+          echo "Özgün:"; "$tools/apksigner" verify --print-certs kelime-okur-test.apk
+          rm /tmp/anahtar.jks
+          ls -l kelime-okur.apk kelime-okur-test.apk
       # Yayın notu SURUM_NOTU.md dosyasından gelir. Boşsa ya da önceki yayınla aynıysa (güncellenmemişse) kısa bir yazı konur.
       - name: Yayınla
         env:

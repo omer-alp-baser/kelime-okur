@@ -1,4 +1,6 @@
 import { registerRootComponent } from 'expo';
 import App from './App';
+import ErrorScreen from './src/ErrorScreen';
 import './src/alert';
-registerRootComponent(App);
+
+registerRootComponent(() => <ErrorScreen><App /></ErrorScreen>);
