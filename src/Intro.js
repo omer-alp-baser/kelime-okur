@@ -1,13 +1,14 @@
 // İlk açılışta gösterilen kısa tanıtım
+import { WEB } from './platform';
 import { useState } from 'react';
 import { Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Title } from './ui';
 
 const PAGES = [
-  ['book-open', 'Kitabını ekle', 'EPUB, PDF, MOBI ya da TXT dosyanı ekle. Başka uygulamalardan “Paylaş” ile metin ve yazı da gönderebilirsin.'],
+  ['book-open', 'Kitabını ekle', WEB ? 'EPUB, MOBI ya da TXT dosyanı ekle. Kitapların ve kelimelerin bu tarayıcıda saklanır.' : 'EPUB, PDF, MOBI ya da TXT dosyanı ekle. Başka uygulamalardan “Paylaş” ile metin ve yazı da gönderebilirsin.'],
   ['message-square', 'Kelimeye dokun', 'Anlamı hemen açılır. Kaydettiğin kelimeler Tekrar sekmesinde aralıklı olarak karşına çıkar.'],
-  ['headphones', 'Dinleyerek oku', 'Robot sesle ya da indirdiğin sesli kitapla dinle. Cümleyi veya bölümü tekrar ettirebilirsin.'],
+  ['headphones', 'Dinleyerek oku', WEB ? 'Kitabı tarayıcının sesiyle dinle. Cümleyi veya bölümü tekrar ettirebilirsin.' : 'Robot sesle ya da indirdiğin sesli kitapla dinle. Cümleyi veya bölümü tekrar ettirebilirsin.'],
   ['award', 'Alışkanlık edin', 'Günlük hedef koy; serini, rozetlerini ve okuma takvimini İstatistik ekranından izle.'],
 ];
 

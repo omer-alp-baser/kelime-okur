@@ -1,3 +1,4 @@
+import { WEB } from './platform';
 import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { hardCards } from './exercise';
@@ -78,7 +79,7 @@ export default function Practice({ t, data, onActivity, onLapse, header }) {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       {header}
       <Choice t={t} value={lang} options={Object.entries(LANGS).map(([code, x]) => [code, x.name])} onChange={setLang} />
-      {!list ? <Loading t={t} label="Hazırlanıyor…" /> : KINDS.filter(([k]) => (k !== 'gender' || hasArticles(lang)) && (k !== 'verb' || hasGrammar(lang))).map(([kind, icon, title, sub]) => (
+      {!list ? <Loading t={t} label="Hazırlanıyor…" /> : KINDS.filter(([k]) => (k !== 'shadow' || !WEB) && (k !== 'gender' || hasArticles(lang)) && (k !== 'verb' || hasGrammar(lang))).map(([kind, icon, title, sub]) => (
         <Pressable key={kind} onPress={() => start(kind, title)} accessibilityRole="button">
           <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>

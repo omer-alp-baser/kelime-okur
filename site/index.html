@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelime Okur: kitap okurken dil öğren</title>
+<meta name="description" content="Bilmediğin kelimeye dokun, anlamı aynı sayfada açılsın. Ücretsiz, reklamsız, hesapsız. Android uygulaması ve iPhone için web sürümü.">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{--zemin:#F4F3EE;--kart:#FBFAF6;--yazi:#1F2723;--soluk:#5C6660;--yesil:#175B46;--yesil-ustu:#fff;--cizgi:#DAD8CE}
+@media (prefers-color-scheme:dark){:root{--zemin:#121614;--kart:#1A201D;--yazi:#E8EBE6;--soluk:#A3ADA7;--yesil:#6FC3A4;--yesil-ustu:#0C231B;--cizgi:#2D3631}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header,footer{max-width:980px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:.4em 0}
+h2{font-size:1.6rem;margin:2.4em 0 .6em}
+h3{font-size:1.1rem;margin:0 0 .3em}
+a{color:var(--yesil)}
+header{padding-top:32px;text-align:center}
+header img{width:88px;height:88px;border-radius:20px}
+header p{color:var(--soluk);max-width:34em;margin:0 auto 24px}
+.dugmeler{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.dugme{display:block;min-width:240px;padding:13px 22px;border-radius:14px;border:2px solid var(--yesil);font-weight:600;text-decoration:none;text-align:center}
+.dugme.dolu{background:var(--yesil);color:var(--yesil-ustu)}
+a:focus-visible{outline:3px solid var(--yesil);outline-offset:3px}
+.ekranlar{display:flex;gap:16px;overflow-x:auto;padding:4px 0 12px;margin-top:36px;scroll-snap-type:x mandatory}
+figure{margin:0;flex:1 0 220px;max-width:300px;scroll-snap-align:center}
+.ekranlar figure:first-child{margin-left:auto}.ekranlar figure:last-child{margin-right:auto}
+figure img{width:100%;height:auto;border-radius:20px;border:1px solid var(--cizgi);display:block}
+figcaption{color:var(--soluk);font-size:.9rem;text-align:center;margin-top:8px}
+.ozellikler{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px}
+.kart p{margin:0;color:var(--soluk)}
+ol{padding-left:1.2em}
+.not{color:var(--soluk);font-size:.95rem}
+footer{border-top:1px solid var(--cizgi);margin-top:48px;padding-top:20px;padding-bottom:40px;color:var(--soluk);font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/icon.png" alt="" width="88" height="88">
+  <h1>Okumayı bölmeden dil öğren</h1>
+  <p>Bilmediğin kelimeye dokun; Türkçe anlamı, İngilizce tanımı ve seviyesi aynı sayfada açılsın. Ücret, reklam ve hesap yok.</p>
+  <div class="dugmeler">
+    <a class="dugme dolu" href="https://github.com/omer-alp-baser/kelime-okur/releases/latest/download/kelime-okur.apk">Android için indir (APK)</a>
+    <a class="dugme" href="app/">Tarayıcıda aç (iPhone)</a>
+  </div>
+</header>
+<main>
+  <div class="ekranlar">
+    <figure><img src="img/kitaplik.jpg" width="540" height="1110" alt="Kitaplık ekranı: kitap ekleme düğmesi, günlük hedef ve kitap listesi"><figcaption>Kitaplığın</figcaption></figure>
+    <figure><img src="img/sozluk.jpg" width="540" height="1110" alt="Okuma sırasında açılan sözlük: fierce kelimesinin Türkçe anlamı ve B2 seviyesi"><figcaption>Dokun, anlamı açılsın</figcaption></figure>
+    <figure><img src="img/alistirma.jpg" width="540" height="1110" alt="Alıştırmalar ekranı: dikte, cümle kurma, eşleştirme ve fiil çekimi"><figcaption>Öğrendiğini pekiştir</figcaption></figure>
+  </div>
+
+  <h2>Neler yapabilirsin?</h2>
+  <div class="ozellikler">
+    <div class="kart"><h3>Kendi kitabını oku</h3><p>EPUB, MOBI ve TXT dosyalarını ekle. Android'de PDF de açılır.</p></div>
+    <div class="kart"><h3>Beş dil</h3><p>İngilizce, Japonca, Almanca, Fransızca ve İspanyolca için sözlük ve seviye tahmini.</p></div>
+    <div class="kart"><h3>Tekrar ve alıştırma</h3><p>Aralıklı kart tekrarı, dikte, cümle kurma, eşleştirme ve seviye testi.</p></div>
+    <div class="kart"><h3>Sana ait kalır</h3><p>Kitapların ve kelimelerin cihazında durur. İstediğin an yedek alabilirsin.</p></div>
+  </div>
+
+  <h2>iPhone'da kurulum</h2>
+  <ol>
+    <li>Bu sayfayı <strong>Safari</strong>'de aç.</li>
+    <li><a href="app/">Web sürümünü aç</a>.</li>
+    <li>Paylaş düğmesine, sonra <strong>Ana Ekrana Ekle</strong>'ye dokun.</li>
+    <li>Ana ekrandaki simgeden aç. İlk yükleme yaklaşık 14 MB indirir.</li>
+  </ol>
+
+  <h2>Web sürümünde olmayanlar</h2>
+  <p>Sesli kitap ve eşitleme, gölgeleme, ana ekran widget'ı, PDF açma, kart ve karne görseli kaydetme, uygulama içinden kitap indirme ve hatırlatma bildirimi yalnızca Android uygulamasında.</p>
+  <p class="not">Web sürümündeki kayıtlar yalnızca o tarayıcıda durur. Tarayıcı verilerini silersen onlar da silinir; ara sıra Hakkında ekranından yedek indir.</p>
+</main>
+<footer>
+  Yapımcı: Ömer Alp Başer ·
+  <a href="https://github.com/omer-alp-baser/kelime-okur">Kaynak kodu</a> ·
+  <a href="https://github.com/omer-alp-baser/kelime-okur#lisanslar">Sözlük ve veri lisansları</a>
+</footer>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { WEB } from './platform';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import CardStudio from './card/CardStudio';
@@ -20,7 +21,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
       {notes.length > 0 && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button t={t} small flex={1} icon="file-text" label="Metin dosyası" onPress={() => attempt(() => shareNotes(notes, 'txt'))} />
-          <Button t={t} small flex={1} icon="file" label="PDF" onPress={() => attempt(() => shareNotes(notes, 'pdf'))} />
+          {!WEB && <Button t={t} small flex={1} icon="file" label="PDF" onPress={() => attempt(() => shareNotes(notes, 'pdf'))} />}
         </View>
       )}
       {found.map((n) => (
@@ -29,7 +30,7 @@ export default function Notes({ t, prefs, notes, onRemove }) {
           <Text style={{ color: t.text, fontSize: 16, backgroundColor: highlightColor(t, n.color) }}>“{n.sentence}”</Text>
           {!!n.note && <Text style={{ color: t.text }}>Not: {n.note}</Text>}
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Button t={t} small ghost flex={1} icon="image" label="Kart" onPress={() => setQuote(n)} />
+            {!WEB && <Button t={t} small ghost flex={1} icon="image" label="Kart" onPress={() => setQuote(n)} />}
             <Button t={t} small ghost flex={1} icon="share-2" label="Metin" onPress={() => attempt(() => shareText(`“${n.sentence}”\n— ${n.bookTitle}${n.note ? `\n\n${n.note}` : ''}`))} />
             <Button t={t} small ghost flex={1} icon="trash-2" label="Sil" onPress={() => onRemove(n.id)} />
           </View>

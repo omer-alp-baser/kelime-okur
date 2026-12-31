@@ -1,3 +1,4 @@
+import { WEB } from './platform';
 import { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, TextInput, View } from 'react-native';
 import { searchBooks } from './gutenberg';
@@ -41,6 +42,8 @@ export default function Discover({ t, onBack, onDownload, onMeasure }) {
         <Title t={t}>Ücretsiz kitap bul</Title>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+        {WEB ? <Text style={{ color: t.sub }}>Web sürümünde kitap doğrudan indirilemiyor. gutenberg.org'dan "EPUB" dosyasını indirip "Kitap Ekle" ile ekle.</Text> : (
+          <>
         <Text style={{ color: t.sub }}>Project Gutenberg'de telifi dolmuş klasikler (internet gerekir).</Text>
         <Choice t={t} label="Dil" icon="globe" value={language} options={['en', ...EU].map((v) => [v, LANGS[v].name])} onChange={(v) => { setLanguage(v); setResults(null); }} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -60,6 +63,8 @@ export default function Discover({ t, onBack, onDownload, onMeasure }) {
             <Button t={t} small ghost icon="download" label="İndir ve ekle" onPress={() => onDownload(r)} />
           </Card>
         ))}
+          </>
+        )}
         <Button t={t} small ghost icon="external-link" label="gutenberg.org sitesini aç" onPress={() => Linking.openURL('https://www.gutenberg.org')} />
         <Text style={{ color: t.sub }}>Japonca: Aozora Bunko'dan "テキストファイル" (ZIP) indirip "Kitap Ekle" ile ekle.</Text>
         <Button t={t} small ghost icon="external-link" label="Aozora Bunko (日本語)" onPress={() => Linking.openURL('https://www.aozora.gr.jp/')} />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WEB } from './platform';
 import { Alert, Modal, ScrollView, Text, View, Platform } from 'react-native';
 import { pinWidget } from './widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -109,6 +110,8 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
           <Choice t={t} label="Günlük hedef" icon="target" value={custom ? '+' : goal}
             options={[[5, '5'], [10, '10'], [20, '20'], [30, '30'], [60, '1 saat'], ['+', custom ? `+ ${duration(goal)}` : '+']]}
             onChange={(v) => (v === '+' ? setPicker({ kind: 'goal', hour: Math.floor(goal / 60), minute: (Math.round(goal / 5) * 5) % 60 }) : onChange({ goal: v }))} />
+          {!WEB && (
+            <>
           <Choice t={t} label="Günlük hatırlatma" icon="bell" value={!!prefs.remind?.on} options={[[false, 'Kapalı'], [true, 'Açık']]} onChange={(on) => remind({ on })} />
           {!!prefs.remind?.on && (
             <>
@@ -116,6 +119,8 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
                 options={[[9, '09:00'], [13, '13:00'], [19, '19:00'], ['own', preset ? 'Kendin seç' : `${two(at.hour)}:${two(at.minute)}`]]}
                 onChange={(v) => (v === 'own' ? setPicker({ kind: 'time', hour: at.hour, minute: at.minute }) : remind({ hour: v, minute: 0 }))} />
               <Text style={{ color: t.sub }}>Her gün bu saatte, bekleyen kartın varsa bildirim gelir. Telefon pil tasarrufu için birkaç dakika geciktirebilir.</Text>
+            </>
+          )}
             </>
           )}
           <Card t={t} style={{ gap: 8 }}>

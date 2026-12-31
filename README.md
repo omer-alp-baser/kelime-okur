@@ -29,6 +29,8 @@ Bilmediğin bir kelimeye dokun; Türkçe karşılığı, İngilizce tanımı ve 
 
 **[⬇️ Son sürümü indir](https://github.com/omer-alp-baser/kelime-okur/releases/latest/download/kelime-okur.apk)**
 
+**[🌐 Web sitesi ve iPhone için tarayıcı sürümü](https://omer-alp-baser.github.io/kelime-okur/)**
+
 **Yapımcı:** Ömer Alp Başer
 
 ## APK alma (ücretsiz)

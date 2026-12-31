@@ -1,4 +1,5 @@
 // Aylık karneyi paylaşılabilir kart olarak gösterir
+import { WEB } from './platform';
 import { useRef, useState } from 'react';
 import { Alert, Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +63,8 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
             onChange={(v) => (v === scene ? setTime(nextTime(time)) : setScene(v))} />
           <Text style={{ color: t.sub, fontSize: 12 }}>İpucu: seçili manzaraya tekrar dokunarak gündüz, gün batımı ve gece arasında geçiş yapabilirsin.</Text>
           <Text style={{ color: t.sub, fontSize: 12 }}>Biten kitaplar, v3.0'dan itibaren “Bitti” rafına aldıklarından sayılır.</Text>
+          {!WEB && (
+            <>
           <Button t={t} icon="download" label="Karneyi kaydet" onPress={async () => {
             try {
               const uri = await capture();
@@ -69,6 +72,8 @@ export default function ReportCard({ t, prefs, stats, books, onClose }) {
             } catch { Alert.alert('Kaydedilemedi'); }
           }} />
           <Button t={t} ghost icon="share-2" label="Paylaş" onPress={() => share()} />
+            </>
+          )}
         </ScrollView>
       </View>
       <NightFilter level={prefs.filter} dim={prefs.dim} />

@@ -40,6 +40,7 @@ import { findRecording } from './src/librivox';
 import { difficulty } from './src/difficulty';
 import { difficultyLabel } from './src/unknown';
 import { userLevel } from './src/level';
+import { WEB } from './src/platform';
 import ReportCard from './src/ReportCard';
 import { updateWidget } from './src/widget';
 import { isJapanese } from './src/ja/segment';
@@ -160,6 +161,7 @@ export default function App() {
       return addBook(name, textBook(bytes, new TextDecoder('utf-8').decode(bytes)));
     }
     if (type === 'pdf') {
+      if (WEB) throw new Error('PDF şimdilik yalnızca Android uygulamasında açılıyor. EPUB, MOBI ya da TXT ekleyebilirsin.');
       const { title, paragraphs, cover } = await extractPdf(await store.readBase64(asset));
       return addBook(name, paragraphs, title, cover ? { bytes: fromBase64(cover), ext: 'jpg' } : null);
     }
@@ -294,7 +296,7 @@ export default function App() {
   // Sesli kitabı olan kitaplar arka planda aranır; bağlantı yoksa sonraki açılışta yine denenir
   const searched = useRef(new Set());
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || WEB) return;
     (async () => {
       for (const b of books.filter((x) => x.audio === undefined && !searched.current.has(x.id))) {
         searched.current.add(b.id);

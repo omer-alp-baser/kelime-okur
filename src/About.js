@@ -1,3 +1,4 @@
+import { WEB } from './platform';
 import { Text, View } from 'react-native';
 import { Button, Label } from './ui';
 
@@ -11,6 +12,8 @@ export default function About({ t, prefs, onBackup, onRestore, onFolder, onStopA
         <Button t={t} small ghost flex={1} icon="upload" label="Yedek al" onPress={onBackup} />
         <Button t={t} small ghost flex={1} icon="download" label="Geri yükle" onPress={onRestore} />
       </View>
+      {WEB ? <Text style={{ color: t.sub }}>Web sürümünde kayıtlar yalnızca bu tarayıcıda durur. Ara ara yedek al.</Text> : (
+        <>
       <Label t={t} icon="refresh-cw">Otomatik yedek</Label>
       <Text style={{ color: t.sub }}>{!prefs.backupDir ? 'Bir klasör seç; uygulamayı açtığında günde bir kez oraya yedek yazılır. Son üç yedek saklanır. Kapaklar ve ses dosyaları yedeğe girmez.'
         : `Klasör: ${prefs.backupDir.name}. ${prefs.backupError ? 'Son yedek yazılamadı; klasörü yeniden seç.' : prefs.backupAt ? `Son yedek: ${new Date(prefs.backupAt).toLocaleDateString('tr-TR')}` : 'Yedek hazırlanıyor…'}`}</Text>
@@ -18,6 +21,8 @@ export default function About({ t, prefs, onBackup, onRestore, onFolder, onStopA
         <Button t={t} small ghost flex={1} icon="folder" label={prefs.backupDir ? 'Klasörü değiştir' : 'Klasör seç'} onPress={onFolder} />
         {!!prefs.backupDir && <Button t={t} small ghost flex={1} icon="x" label="Kapat" onPress={onStopAuto} />}
       </View>
+        </>
+      )}
       <Button t={t} small ghost icon="help-circle" label="Tanıtımı göster" onPress={onIntro} />
       <Label t={t} icon="info">Yapımcı: Ömer Alp Başer</Label>
       <Text style={{ color: t.sub, fontSize: 12 }}>Sözlük: FreeDict İngilizce-Türkçe (GPL) ve Princeton WordNet. Çevrimiçi çeviri: MyMemory. Seviyeler: CEFR-J Wordlist 1.5 (Y. Tono, TUFS) ve Octanove C1/C2 (CC BY-SA 4.0). PDF: pdf.js (Apache 2.0). Japonca: JMdict (EDRDG) ve Langle verisi (CC BY-SA 4.0), KANJIDIC, JLPT listeleri (J. Sinclair, tanos.co.uk). Seviye testi (İngilizce): Langle en-tr (CC BY-SA 4.0); Japonca testin Türkçe anlamları yapay zekâ ile hazırlandı. Gölgelemede sesin yalnızca telefonda işlenir. Almanca, Fransızca, İspanyolca: Langle verisi (Vikisözlük ve diğer kaynaklar, CC BY-SA 4.0); bazı Türkçe anlamlar yapay zekâ ile yazılmıştır. Sesli kitaplar: LibriVox (kamu malı). El yazısı tipleri: Caveat ve Yomogi (SIL OFL 1.1).</Text>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WEB } from './platform';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AudioModal from './AudioModal';
 import Cover from './Cover';
@@ -74,7 +75,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
           <Icon name="file-plus" size={26} color={t.onAccent} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.onAccent, fontSize: 18, fontWeight: '700' }}>+ Kitap Ekle</Text>
-            <Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 13 }}>EPUB, PDF, MOBI, TXT</Text>
+            <Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 13 }}>{WEB ? 'EPUB, MOBI, TXT' : 'EPUB, PDF, MOBI, TXT'}</Text>
           </View>
           <Icon name="chevron-right" size={22} color={t.onAccent} />
         </Pressable>
@@ -92,7 +93,7 @@ export default function Library({ t, prefs, books, samples, onOpen, onImport, on
         </ScrollView>
         <SearchBox t={t} value={query} onChange={setQuery} placeholder="Kitaplarında ara" />
         {!!query && visible.length + examples.length === 0 && <Text style={{ color: t.sub }}>Aramana uyan kitap yok.</Text>}
-        {!query && visible.length === 0 && <Text style={{ color: t.sub }}>{books.length ? 'Bu rafta kitap yok. Kitabın üç nokta düğmesinden rafını seçebilirsin.' : 'Henüz kitap eklemedin. “Kitap Ekle”ye dokun ya da yukarıdaki aramadan ücretsiz klasik indir.'}</Text>}
+        {!query && visible.length === 0 && <Text style={{ color: t.sub }}>{books.length ? 'Bu rafta kitap yok. Kitabın üç nokta düğmesinden rafını seçebilirsin.' : `Henüz kitap eklemedin. “Kitap Ekle”ye dokun ${WEB ? 'ya da indirdiğin bir EPUB’u ekle' : 'ya da yukarıdaki aramadan ücretsiz klasik indir'}.`}</Text>}
         {visible.map(book)}
         {examples.length > 0 && <Label t={t}>Örnek hikâyeler</Label>}
         {examples.map(book)}

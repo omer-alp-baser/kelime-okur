@@ -1,0 +1,33 @@
+name: Web sitesi
+# Her APK yayınından sonra kendiliğinden, istenirse elle çalışır.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [APK]
+    types: [completed]
+    branches: [main]
+concurrency: pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  site:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: python3 scripts/build-site.py _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: yayin
+        uses: actions/deploy-pages@v4
