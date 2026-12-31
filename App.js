@@ -21,6 +21,7 @@ import JSZip from 'jszip';
 import { THEMES, defaultPrefs, withDefaults } from './src/theme';
 import { Busy, Icon } from './src/ui';
 import About from './src/About';
+import Dialog from './src/Dialog';
 import Discover from './src/Discover';
 import Library from './src/Library';
 import Reader from './src/Reader';
@@ -508,8 +509,9 @@ export default function App() {
               return true;
             }} />
         )}
-        {ready && !prefs.seenIntro && !book && <Intro t={t} onDone={() => changePrefs({ seenIntro: true })} />}
+        {ready && !prefs.seenIntro && !book && <Intro t={t} onDone={(trySample) => { changePrefs({ seenIntro: true }); if (trySample === true) open(sample); }} />}
         {!!busy && <Busy t={t} label={busy} />}
+        <Dialog t={t} prefs={prefs} />
         {pdfJob && <PdfExtractor job={pdfJob} onDone={pdfJob.onDone} onError={pdfJob.onError} />}
         <WordSheet t={t} prefs={prefs} selection={selection} saved={saved} known={known} note={note}
           onToggleSave={toggleSave} onToggleKnown={toggleKnown} onNote={saveNote} onRemoveNote={removeNote} onClose={() => setSelection(null)} />

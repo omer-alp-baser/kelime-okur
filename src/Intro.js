@@ -6,10 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Title } from './ui';
 
 const PAGES = [
-  ['book-open', 'Kitabını ekle', WEB ? 'EPUB, MOBI ya da TXT dosyanı ekle. Kitapların ve kelimelerin bu tarayıcıda saklanır.' : 'EPUB, PDF, MOBI ya da TXT dosyanı ekle. Başka uygulamalardan “Paylaş” ile metin ve yazı da gönderebilirsin.'],
-  ['message-square', 'Kelimeye dokun', 'Anlamı hemen açılır. Kaydettiğin kelimeler Tekrar sekmesinde aralıklı olarak karşına çıkar.'],
-  ['headphones', 'Dinleyerek oku', WEB ? 'Kitabı tarayıcının sesiyle dinle. Cümleyi veya bölümü tekrar ettirebilirsin.' : 'Robot sesle ya da indirdiğin sesli kitapla dinle. Cümleyi veya bölümü tekrar ettirebilirsin.'],
-  ['award', 'Alışkanlık edin', 'Günlük hedef koy; serini, rozetlerini ve okuma takvimini İstatistik ekranından izle.'],
+  ['book-open', 'Kitabını ekle', WEB ? 'EPUB, MOBI ya da TXT dosyanı ekle. Kitapların ve kelimelerin bu tarayıcıda saklanır.' : 'EPUB, PDF, MOBI ya da TXT dosyanı ekle ya da uygulamadan ücretsiz klasik indir.'],
+  ['message-square', 'Kelimeye dokun', 'Anlamı hemen açılır. Kaydettiklerin Tekrar sekmesinde aralıklı olarak karşına çıkar. Gerisini okurken keşfedersin.'],
 ];
 
 export default function Intro({ t, onDone }) {
@@ -30,8 +28,8 @@ export default function Intro({ t, onDone }) {
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
           {PAGES.map((_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === page ? t.accent : t.line }} />)}
         </View>
-        <Button t={t} label={last ? 'Başla' : 'İleri'} onPress={() => (last ? onDone() : setPage(page + 1))} />
-        {!last && <Button t={t} ghost label="Atla" onPress={onDone} />}
+        <Button t={t} label={last ? 'Örnek hikâyeyle dene' : 'İleri'} onPress={() => (last ? onDone(true) : setPage(page + 1))} />
+        <Button t={t} ghost label={last ? 'Kitaplığa git' : 'Atla'} onPress={() => onDone()} />
       </View>
     </Modal>
   );

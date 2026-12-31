@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Dots, NoteCard } from './Highlight';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
-import { levelFor, lookup, lookupPhrase, phrasesAt, translateOnline } from './dict';
+import { levelFor, lookup, meaningText, lookupPhrase, phrasesAt, translateOnline } from './dict';
 import { lookupJa } from './ja';
 import { eu, levelForEu } from './eu';
 import { clean } from './eu/core';
@@ -22,7 +22,8 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
   const insets = useSafeAreaInsets();
   const [online, setOnline] = useState({});
   const [noting, setNoting] = useState(false);
-  useEffect(() => { setOnline({}); setNoting(false); }, [selection]);
+  const [more, setMore] = useState(false);
+  useEffect(() => { setOnline({}); setNoting(false); setMore(false); }, [selection]);
   if (!selection) return null;
 
   const { word, sentence, offset, phrase } = selection;
@@ -47,7 +48,7 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
   const meaningOf = (e) => (japanese
     ? e?.tr || e?.meanings[0]?.text || ''
     : european ? e?.tr || e?.english[0]?.def || ''
-      : e?.tr.slice(0, 3).join(', ') || e?.en[0]?.[1] || '');
+      : meaningText(e));
   const makeEntry = (e, w) => ({
     word: w, form: japanese ? word : lower, meaning: meaningOf(e) || online.word || '', sentence, ...tag,
     ...(japanese && { reading: e?.reading || '' }),
@@ -111,8 +112,8 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
               <View key={e.word} style={{ gap: 6 }}>
                 <Text style={{ color: t.sub, fontStyle: 'italic' }}>{e.word !== lower ? 'kök biçim: ' : ''}{GENDERS[lang]?.[e.gender] ? `${GENDERS[lang][e.gender]} ` : ''}{lang === 'de' && e.gender ? e.word[0].toUpperCase() + e.word.slice(1) : e.word}</Text>
                 {!!e.tr && <Text style={{ color: t.accent, fontSize: 19, fontWeight: '600' }}>{e.tr}</Text>}
-                {e.meanings.filter((m) => m.def).map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} · {m.tr}: </Text>{m.def}</Text>)}
-                {e.english.map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} (İngilizce) · </Text>{m.def}</Text>)}
+                {(more || !e.tr) && e.meanings.filter((m) => m.def).map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} · {m.tr}: </Text>{m.def}</Text>)}
+                {(more || !e.tr) && e.english.map((m, i) => <Text key={i} style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{m.pos} (İngilizce) · </Text>{m.def}</Text>)}
               </View>
             ))
           ) : (
@@ -120,8 +121,11 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
           {entries.map((e) => (
             <View key={e.word} style={{ gap: 6 }}>
               {e.word !== word.toLowerCase() && <Text style={{ color: t.sub, fontStyle: 'italic' }}>kök biçim: {e.word}</Text>}
-              {e.tr.length > 0 && <Text style={{ color: t.accent, fontSize: 19, fontWeight: '600' }}>{e.tr.join(', ')}</Text>}
-              {e.en.map(([pos, def, example], i) => (
+              {e.short ? e.short.slice(0, more ? 4 : 3).map(([pos, meaning], i) => (
+                <Text key={i} style={{ color: t.accent, fontSize: 19, fontWeight: '600' }}>{meaning} <Text style={{ color: t.sub, fontSize: 13, fontWeight: '400' }}>{pos}</Text></Text>
+              )) : e.tr.length > 0 && <Text style={{ color: t.accent, fontSize: 19, fontWeight: '600' }}>{e.tr.slice(0, 4).join(', ')}</Text>}
+              {more && e.tr.length > (e.short ? 0 : 4) && <Text style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>Diğer karşılıklar · </Text>{e.tr.join(', ')}</Text>}
+              {(more || (!e.short && !e.tr.length)) && e.en.map(([pos, def, example], i) => (
                 <View key={i}>
                   <Text style={{ color: t.text, fontSize: 15 }}><Text style={{ color: t.sub }}>{pos} · </Text>{def}</Text>
                   {!!example && <Text style={{ color: t.sub, fontSize: 14, fontStyle: 'italic' }}>“{example}”</Text>}
@@ -130,6 +134,9 @@ export default function WordSheet({ t, selection, saved, known, prefs, note, onT
             </View>
           ))}
             </>
+          )}
+          {!japanese && entries.some((e) => (european ? e.tr && (e.english.length || e.meanings.some((m) => m.def)) : e.short || e.tr.length > 4 || e.en.length)) && (
+            <Button t={t} small ghost icon={more ? 'chevron-up' : 'chevron-down'} label={more ? 'Daha az' : 'Daha fazla anlam ve tanım'} onPress={() => setMore(!more)} />
           )}
           {(online.wordLoading || online.sentenceLoading) && <Loading t={t} label="Çevriliyor…" />}
           {!!online.word && <Text style={{ color: t.text, fontSize: 17 }}>İnternet: {online.word}</Text>}

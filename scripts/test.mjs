@@ -373,3 +373,12 @@ assert.ok(!isNewer('v5.1', '5.1') && !isNewer('v5.0', '5.1') && !isNewer(null, '
 assert.ok(needsBackup({}, 12, 0) && !needsBackup({}, 3, 1) && !needsBackup({ backupDir: {} }, 12, 0));
 assert.ok(!needsBackup({ savedAt: Date.now() }, 12, 0) && needsBackup({ backupAsked: Date.now() - 15 * 86400000 }, 12, 0));
 console.log('Sürüm ve yedek hatırlatma testleri geçti');
+
+const { meaningText } = await import(pathToFileURL(dir + '/lemma.mjs'));
+const first = (w) => meaningText(findEntries(w, get, forms)[0]);
+assert.match(first('drawer'), /^göz, çekmece/);
+assert.match(first('fierce'), /^sert/);
+assert.match(first('book'), /^kitap/);
+assert.ok(first('the').length > 0);
+assert.strictEqual(meaningText({ tr: [], en: [['n', 'a thing']] }), 'a thing');
+console.log('kısa anlam testleri geçti:', ['drawer', 'went', 'run', 'light', 'found', 'leaves', 'thing'].map((w) => `${w} → ${first(w)}`).join(' | '));

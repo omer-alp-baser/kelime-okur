@@ -1,5 +1,6 @@
 import { buckets, forms, phrases, cefr } from '../assets/dict';
 import { findEntries, normalize } from './lemma';
+export { meaningText } from './lemma';
 import { findPhrases, matchPhrase, tokenize } from './phrases';
 import { levelOf, analyzeBook } from './level';
 

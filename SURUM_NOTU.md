@@ -1,12 +1,18 @@
-## Kelime Okur 5.2: Kendi imzamız
+## Kelime Okur 5.3: Sade sözlük
 
-⚠️ **Bu sürüm eskisinin üstüne kurulamaz.** Bir kereye mahsus şunu yap:
+**Sözlük**
+- Kelimeye dokununca artık kısa ve en sık kullanılan anlam en üstte, türüyle birlikte (ör. *drawer*: "göz, çekmece").
+- Uzun karşılık listesi ve İngilizce tanımlar **Daha fazla anlam ve tanım** düğmesinin altında.
+- İngilizce sözlükteki karışık ve hatalı girişlerin bir kısmı ayıklandı.
+- Almanca, Fransızca ve İspanyolcada da tanımlar artık bu düğmenin altında.
 
-1. Eski uygulamada **Aa → Yedek al** ile dosyayı Drive'a ya da İndirilenler'e kaydet.
-2. Eski uygulamayı sil.
-3. Bu APK'yı kur.
-4. **Aa → Geri yükle** ile yedek dosyasını seç.
+**Bildirim penceresi**
+- Telefonun gri uyarı kutusu yerine uygulamanın temasına uyan kendi penceremiz.
 
-Yedeğe kapak resimleri, ses dosyaları ve görünüm ayarları girmez.
+**İlk açılış**
+- Tanıtım 2 sayfaya indi; istersen doğrudan örnek hikâyeyle başlayabilirsin.
 
-**Neden?** Uygulama artık herkesin bildiği deneme anahtarıyla değil, kendi anahtarımızla imzalanıyor. Böylece başkası güncelleme gibi kurulan sahte bir APK hazırlayamaz. Sonraki sürümler yine üstüne kurulur.
+**Erişilebilirlik**
+- Ekran okuyucu artık seçili seçenekleri ve kitap kartlarını daha doğru okuyor. (Okuma sayfasında tek tek kelime seçmek henüz ekran okuyucuyla desteklenmiyor.)
+
+Daha önce kaydettiğin kelimelerin anlamları olduğu gibi kalır.

@@ -36,7 +36,7 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
     const percent = Math.round((b.progress || 0) * 100);
     const meta = own ? [b.audioIds && !b.audioReady && `Ses iniyor %${downloads[b.id]?.percent || 0}`, STATUSES.find(([v]) => v === (b.status || 'todo'))[1], b.tag, percent > 0 && `%${percent} okundu`].filter(Boolean).join(' • ') : 'Örnek hikâye';
     return (
-      <Pressable key={b.id} onPress={() => onOpen(b)}>
+      <Pressable key={b.id} onPress={() => onOpen(b)} accessibilityRole="button" accessibilityHint="Kitabı açar">
         <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Cover book={b} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -90,7 +90,7 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
           <Icon name="chevron-right" size={22} color={t.onAccent} />
         </Pressable>
 
-        <Pressable onPress={onStats}>
+        <Pressable onPress={onStats} accessibilityRole="button">
           <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
             <Icon name="target" size={18} color={t.accent} />
             <Text style={{ flex: 1, color: t.text }}>Bugün {minutes} / {prefs.goal} dk · {streak(stats)} gün üst üste</Text>

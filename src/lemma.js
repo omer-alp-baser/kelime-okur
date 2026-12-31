@@ -33,7 +33,10 @@ export function suffixStems(w) {
   return out;
 }
 
-// get(word) -> [turkce[], ingilizce[]] | undefined
+// Kaydedilen ve alıştırmalarda sorulan kısa anlam
+export const meaningText = (e) => (e?.short ? e.short.slice(0, 2).map((s) => s[1]).join('; ') : e?.tr.slice(0, 3).join(', ') || e?.en[0]?.[1] || '');
+
+// get(word) -> [turkce[], ingilizce[], [tür, kısa anlam][]?] | undefined
 export function findEntries(raw, get, forms) {
   const surface = normalize(raw);
   const w = stripContraction(surface);
@@ -42,7 +45,7 @@ export function findEntries(raw, get, forms) {
     if (found.length >= 3 || found.some((f) => f.word === x)) return false;
     const e = get(x);
     if (!e) return false;
-    found.push({ word: x, tr: e[0], en: e[1] });
+    found.push({ word: x, tr: e[0], en: e[1], short: e[2] });
     return true;
   };
   add(w);
@@ -60,5 +63,5 @@ export function findEntries(raw, get, forms) {
   }
   if (!found.length && w.includes('-')) w.split('-').forEach(add);
   // Türkçesi olanlar öne
-  return found.sort((a, b) => (b.tr.length > 0) - (a.tr.length > 0));
+  return found.sort((a, b) => !!(b.tr.length || b.short) - !!(a.tr.length || a.short));
 }

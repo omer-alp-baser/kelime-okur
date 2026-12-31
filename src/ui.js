@@ -8,10 +8,10 @@ import NightFilter from './NightFilter';
 export const SERIF = 'serif';
 export const Icon = ({ name, size = 20, color }) => <Feather name={name} size={size} color={color} />;
 
-export function Button({ t, label, icon, onPress, ghost, disabled, small, flex, loading }) {
+export function Button({ t, label, icon, onPress, ghost, disabled, small, flex, loading, selected }) {
   const color = ghost ? t.text : t.onAccent;
   return (
-    <Pressable onPress={onPress} disabled={!!disabled || !!loading} accessibilityRole="button"
+    <Pressable onPress={onPress} disabled={!!disabled || !!loading} accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!loading, selected }}
       style={({ pressed }) => ({ flex, flexDirection: 'row', gap: 7, justifyContent: 'center', alignItems: 'center', minHeight: small ? 38 : 48, paddingHorizontal: small ? (flex ? 8 : 14) : 18, borderRadius: 24, borderWidth: 1, borderColor: ghost ? t.line : t.accent, backgroundColor: ghost ? (pressed ? t.soft : 'transparent') : t.accent, opacity: disabled ? 0.35 : pressed && !ghost ? 0.85 : 1 })}>
       {loading ? <ActivityIndicator size="small" color={color} /> : !!icon && <Icon name={icon} size={small ? 16 : 18} color={color} />}
       {!!label && <Text numberOfLines={flex ? 1 : undefined} style={{ color, fontWeight: '600', fontSize: small ? 14 : 16 }}>{label}</Text>}
@@ -111,7 +111,7 @@ export const Choice = ({ t, label, icon, value, options, onChange }) => (
   <View style={{ gap: 8 }}>
     {!!label && <Label t={t} icon={icon}>{label}</Label>}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {options.map(([v, name]) => <Button key={String(v)} t={t} small flex={options.length > 3 ? undefined : 1} ghost={v !== value} label={name} onPress={() => onChange(v)} />)}
+      {options.map(([v, name]) => <Button key={String(v)} t={t} small flex={options.length > 3 ? undefined : 1} ghost={v !== value} selected={v === value} label={name} onPress={() => onChange(v)} />)}
     </View>
   </View>
 );

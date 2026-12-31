@@ -4,7 +4,7 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import { sentences } from './book';
-import { levelFor, lookup } from './dict';
+import { levelFor, lookup, meaningText } from './dict';
 import { lookupJa, segmentJa } from './ja';
 import { eu, levelForEu } from './eu';
 import { clean, splitWords } from './eu/core';
@@ -34,7 +34,7 @@ const info = (lang) => (form, base) => {
   if (all.slice(1).some((x) => ['A1', 'A2'].includes(levelFor(x.word)))) return null;
   const e = all[0];
   const level = levelFor(form);
-  return e && { word: e.word, meaning: e.tr.slice(0, 3).join(', '), level, hard: !['A1', 'A2'].includes(level) };
+  return e && { word: e.word, meaning: meaningText(e), level, hard: !['A1', 'A2'].includes(level) };
 };
 
 export default function Prepare({ t, prefs, book, lang, saved, known, onAdd, onKnow, onClose }) {
