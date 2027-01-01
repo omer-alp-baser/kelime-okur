@@ -5,8 +5,8 @@ import { connect } from './alert';
 import NightFilter from './NightFilter';
 import { Button, Icon, SERIF } from './ui';
 
-// Başlıktan simge: silme sorusu, başarı, sorun ya da bilgi
-const iconFor = (title) => (/silinsin/i.test(title) ? 'trash-2'
+// Başlıktan simge: silme sorusu, kaldığın yer, başarı, sorun ya da bilgi
+const iconFor = (title) => (/silinsin/i.test(title) ? 'trash-2' : /Kaldığın/.test(title) ? 'bookmark'
   : /eklendi|yüklendi|kaydedildi/i.test(title) ? 'check'
     : /madı|medi|yok/i.test(title) ? 'alert-circle' : 'info');
 

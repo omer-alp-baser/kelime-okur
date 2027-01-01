@@ -101,3 +101,19 @@ export function chapters(paragraphs) {
     return real.some((h) => FIRST.includes(h.no)) ? real : [];
   }).map(({ i, text }) => ({ i, text }));
 }
+
+// "Kaldığın yer": konumdan önceki son iki cümle (kitaptan, olduğu gibi)
+export function recap(paragraphs, position, limit = 320) {
+  const p = Math.floor(position);
+  const char = Math.round((position - p) * 10000);
+  const found = [];
+  for (let i = p; i >= 0 && found.length < 2; i--) {
+    const text = i === p ? (paragraphs[i] || '').slice(0, char) : paragraphs[i] || '';
+    if (!text.trim()) continue;
+    // Bölüm başlıkları cümle sayılmaz
+    if (heading(text)) { if (found.length) break; continue; }
+    found.unshift(...sentences(text).map((s) => s.trim()).filter(Boolean).slice(found.length - 2));
+  }
+  const out = found.join(' ');
+  return out.length > limit ? '…' + out.slice(-limit) : out;
+}

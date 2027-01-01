@@ -21,6 +21,7 @@ import JSZip from 'jszip';
 import { THEMES, defaultPrefs, withDefaults } from './src/theme';
 import { Busy, Icon } from './src/ui';
 import About from './src/About';
+import { recap } from './src/book';
 import Dialog from './src/Dialog';
 import Discover from './src/Discover';
 import Library from './src/Library';
@@ -32,7 +33,7 @@ import PdfExtractor from './src/PdfExtractor';
 import WordSheet from './src/WordSheet';
 import Review from './src/Review';
 import NightFilter from './src/NightFilter';
-import { day, isDue, newCard, review } from './src/srs';
+import { day, isDue, newCard, pace, review } from './src/srs';
 import { guessTitle, isJunk } from './src/title';
 import { addActivity, mergeStats } from './src/stats';
 import { askPermission, schedule } from './src/reminder';
@@ -292,6 +293,11 @@ export default function App() {
       }
       if (!b.id.startsWith('sample') && (b.status || 'todo') === 'todo') updateBook(b.id, { status: 'reading' });
       setBook({ ...full });
+      // Bugün ilk kez açılıyorsa en son okunan iki cümle hatırlatılır
+      const at = prefs.pos[b.id] || 0;
+      const last = at > 0 && prefs.opened?.[b.id] !== day() ? recap(full.paragraphs, at) : '';
+      changePrefs({ opened: { ...prefs.opened, [b.id]: day() } });
+      if (last) Alert.alert('Kaldığın yer', last, [{ text: 'Devam et' }]);
     } catch { Alert.alert('Kitap açılamadı'); }
     setBusy('');
   };
@@ -408,7 +414,7 @@ export default function App() {
   // Bir kelime ya öğreniliyordur ya da biliniyordur
   const toggleSave = (entry) => {
     const exists = saved.some((x) => sameWord(x, entry));
-    setSaved((s) => (exists ? without(s, entry) : [newCard(entry), ...s]));
+    setSaved((s) => (exists ? without(s, entry) : [newCard({ ...entry, added: day(), ...(book && { from: book.title }) }), ...s]));
     if (!exists) { setKnown((k) => without(k, entry)); activity({ added: 1 }); }
   };
   const toggleKnown = (entry) => {
@@ -417,7 +423,8 @@ export default function App() {
     if (!exists) setSaved((s) => without(s, entry));
   };
   const answer = (card, knew) => {
-    const next = review(card, knew);
+    const next = review(card, knew, undefined, pace(prefs.recall));
+    changePrefs({ recall: ((prefs.recall || '') + (knew ? '1' : '0')).slice(-30) });
     activity({ reviews: 1 });
     // Bilinemeyen kart sona gider; 30 günü geçen kart "Bildiklerim"e taşınır
     setSaved((s) => (next ? [...without(s, card), next] : without(s, card)));

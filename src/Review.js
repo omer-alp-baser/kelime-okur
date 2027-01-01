@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import * as Speech from 'expo-speech';
-import { day, isDue } from './srs';
+import { day, isDue, since } from './srs';
 import { speechOf } from './lang';
 import { wordLang } from './wordlang';
 import { choices, cloze, isRight } from './practice';
@@ -12,6 +12,17 @@ const MODES = [['card', 'Kart'], ['pick', 'Çoktan seçmeli'], ['listen', 'Dinle
 // Kart sayısı azken seçenekleri tamamlamak için
 const FILLERS = ['deniz', 'anahtar', 'yavaşça', 'cesur', 'hatırlamak', 'pencere', 'sessiz', 'yolculuk'].map((meaning) => ({ meaning, lang: '-' }));
 const say = (card) => { Speech.stop(); Speech.speak(card.reading || card.word, { language: speechOf(wordLang(card)) }); };
+
+// Kelimeyi ilk gördüğün cümle, kelime vurgulu
+const Sentence = ({ t, card }) => {
+  const gap = cloze(card);
+  const [before, after] = gap ? gap.text.split('_____') : [card.sentence, ''];
+  return (
+    <Text style={{ color: t.text, fontSize: 18, lineHeight: 27, textAlign: 'center', fontFamily: SERIF }}>
+      {before}{!!gap && <Text style={{ color: t.accent, fontWeight: '700' }}>{gap.answer}</Text>}{after}
+    </Text>
+  );
+};
 
 const VIEWS = [['cards', 'Kart tekrarı'], ['practice', 'Alıştırmalar']];
 
@@ -52,7 +63,8 @@ export default function Review({ t, saved, onReview, data, onActivity, onLapse }
         <Text style={{ color: t.sub }}>{practice ? 'Alıştırma (tekrar takvimini etkilemez)' : `Bugün ${due.length} kart kaldı`}</Text>
         <Card t={t} style={{ gap: 14, minHeight: 200, justifyContent: 'center', alignItems: 'center' }}>
           {(mode === 'card' || mode === 'pick') && <Text style={{ color: t.text, fontSize: 34, fontWeight: '700', fontFamily: SERIF }}>{card.word}</Text>}
-          {mode === 'card' && !!card.sentence && <Text style={{ color: t.sub, fontStyle: 'italic', textAlign: 'center' }}>{card.sentence}</Text>}
+          {mode === 'card' && !!card.sentence && <Sentence t={t} card={card} />}
+          {mode === 'card' && !!(card.from || card.added) && <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center' }}>{[card.from, since(card.added)].filter(Boolean).join(' · ')}</Text>}
           {mode === 'card' && shown && !!card.reading && <Text style={{ color: t.text, fontSize: 22 }}>{card.reading}</Text>}
           {mode === 'card' && shown && <Text style={{ color: t.accent, fontSize: 20, textAlign: 'center' }}>{card.meaning}</Text>}
           {mode === 'listen' && <Text style={{ color: t.sub, textAlign: 'center' }}>Dinle ve duyduğun kelimeyi yaz.</Text>}

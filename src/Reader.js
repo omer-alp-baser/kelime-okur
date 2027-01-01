@@ -22,6 +22,8 @@ import { normalize } from './lemma';
 import { analyzeBookEu, eu } from './eu';
 import { clean, detectLanguage, splitWords } from './eu/core';
 import { EU, LANGS, speechOf } from './lang';
+import MiniTour from './MiniTour';
+import { shuffle } from './practice';
 import { capacityFor, chapters, layoutPages, pageOf, positionOf, searchBook, sentences } from './book';
 import { FONTS, highlightColor } from './theme';
 import Settings from './Settings';
@@ -444,6 +446,20 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
     setListening(near ? { index: last.index, time: last.time } : { index, time: 0 });
   };
 
+  // Sayfa çevirerek yeni bölüme geçince biten bölümde kaydedilen kelimeler sorulur
+  const chapterNo = contents.filter((c) => c.i <= pages[current][0].i).length;
+  const behind = useRef({ page: current, chapter: chapterNo });
+  const toured = useRef(new Set());
+  const [tour, setTour] = useState(null);
+  useEffect(() => {
+    const was = behind.current;
+    behind.current = { page: current, chapter: chapterNo };
+    if (current !== was.page + 1 || was.chapter === 0 || chapterNo !== was.chapter + 1 || reading || listening || toured.current.has(was.chapter)) return;
+    const text = book.paragraphs.slice(contents[was.chapter - 1].i, contents[was.chapter].i).join('\n');
+    const words = shuffle(saved.filter((c) => c.sentence && text.includes(c.sentence))).slice(0, 3);
+    if (words.length) { toured.current.add(was.chapter); setTour(words); }
+  }, [current]);
+
   // Analiz uzun sürebilir: önce yükleniyor penceresi çizilir, sonra hesaplanır
   const [stats, setStats] = useState(null);
   useEffect(() => {
@@ -547,6 +563,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
         <IconButton t={t} icon="chevron-right" name="Sonraki" disabled={current === pages.length - 1} onPress={() => go(current + 1)} />
       </View>
 
+      {tour && <MiniTour t={t} prefs={prefs} words={tour} onClose={() => setTour(null)} />}
       {autoOpen && (
         <AutoSyncModal t={t} prefs={prefs} ready={modelReady()} on={auto} percent={percent} status={autoText} onDownload={download} onToggle={toggleAuto}
           onNow={() => { setAutoText(''); autoSync(clockAt.current.index, clockAt.current.time, true); }} onClose={() => setAutoOpen(false)} />

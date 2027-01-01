@@ -64,6 +64,20 @@ assert.deepStrictEqual(days, ['2027-01-03', '2027-01-07', '2027-01-14', '2027-01
 assert.strictEqual(review({ box: 3 }, false, now).box, 0);
 const paragraphs = eval(sampleText.slice(sampleText.indexOf('paragraphs: ') + 12, sampleText.lastIndexOf(']') + 1));
 console.log('örnek hikâye analizi', JSON.stringify(analyzeBook(paragraphs, cefr, forms)));
+const { pace, since } = await import(pathToFileURL(dir + '/srs.mjs'));
+assert.strictEqual(pace(''), 1);
+assert.strictEqual(pace('1'.repeat(20)), 1.3);
+assert.strictEqual(pace('10'.repeat(10)), 0.7);
+assert.strictEqual(pace('1111111100'.repeat(2)), 1);
+assert.strictEqual(review({ box: 1 }, true, now, 1.3).due, '2027-01-09');
+assert.strictEqual(review({ box: 1, lapses: 4 }, true, now).due, '2027-01-04');
+assert.strictEqual(since('2026-12-28', '2026-12-31'), '3 gün önce');
+writeFileSync(dir + '/book.mjs', readFileSync('src/book.js', 'utf8'));
+const { recap } = await import(pathToFileURL(dir + '/book.mjs'));
+const storyLines = ['Chapter 1', 'One. Two.', 'Three. Four. Five.'];
+assert.strictEqual(recap(storyLines, 2.0013), 'Three. Four.');
+assert.strictEqual(recap(storyLines, 2), 'One. Two.');
+assert.strictEqual(recap(storyLines, 0), '');
 console.log('kalıp, seviye ve tekrar testleri geçti');
 
 for (const m of ['book', 'gutenberg']) copyFileSync(`src/${m}.js`, `${dir}/${m}.mjs`);
