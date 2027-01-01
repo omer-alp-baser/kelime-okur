@@ -29,4 +29,24 @@ export const euSamples = [
       'Por la noche las dos salen juntas. En el andén las espera un viejo amigo al que no han visto desde hace diez años.',
     ],
   },
+  {
+    id: 'sample-it',
+    title: 'La lettera (İtalyanca örnek)',
+    paragraphs: [
+      'Giulia si alza ogni mattina alle sette. Abita in una piccola casa ai margini della città, e davanti alla finestra cresce un vecchio melo.',
+      'Un giorno trova una lettera davanti alla porta. La busta è gialla e non porta nessun nome. «Vieni alla stazione stasera», dice il messaggio.',
+      'Giulia non sa cosa fare. Beve il suo caffè, legge la lettera ancora una volta e alla fine chiama sua sorella.',
+      "La sera le due donne partono insieme. Sul binario le aspetta un vecchio amico che non vedono da dieci anni.",
+    ],
+  },
+  {
+    id: 'sample-pt',
+    title: 'A carta (Portekizce örnek)',
+    paragraphs: [
+      'Beatriz levanta-se todas as manhãs às sete horas. Mora numa casa pequena nos arredores da cidade, e diante da janela cresce uma velha macieira.',
+      'Um dia encontra uma carta à porta. O envelope é amarelo e não traz nenhum nome. «Vem à estação esta noite», diz a mensagem.',
+      'Beatriz não sabe o que fazer. Toma o seu café, lê a carta mais uma vez e por fim telefona à irmã.',
+      'À noite as duas saem juntas. Na plataforma espera por elas um velho amigo que não veem há dez anos.',
+    ],
+  },
 ];

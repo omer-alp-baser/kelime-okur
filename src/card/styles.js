@@ -2,7 +2,7 @@
 export const STYLES = [['classic', 'Klasik'], ['glass', 'Cam'], ['postit', 'Post-it'], ['book', 'Defter'], ['scene', 'Manzara']];
 
 export const SCENES = [['fuji', 'Sakura ve Fuji'], ['rose', 'Gül bahçesi'], ['alps', 'Alpler'], ['lavender', 'Lavanta'], ['sea', 'Akdeniz'], ['paris', 'Eyfel'], ['mills', 'Yel değirmenleri'], ['london', 'Eski Londra'], ['cappadocia', 'Kapadokya']];
-export const sceneFor = (lang) => ({ ja: 'fuji', en: 'rose', de: 'alps', fr: 'lavender', es: 'sea' }[lang] || 'rose');
+export const sceneFor = (lang) => ({ ja: 'fuji', en: 'rose', de: 'alps', fr: 'lavender', es: 'sea', it: 'mills', pt: 'sea' }[lang] || 'rose');
 
 // [ad, zemin, yazı]
 export const COLORS = {

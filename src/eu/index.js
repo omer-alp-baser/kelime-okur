@@ -1,4 +1,4 @@
-// Almanca, Fransızca, İspanyolca verisini uygulamaya bağlar
+// Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce verisini uygulamaya bağlar
 import shards from '../../assets/eu';
 import { analyzeEu, levelOfRank, makeEu } from './core';
 

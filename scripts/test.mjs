@@ -166,13 +166,23 @@ copyFileSync('src/eu/samples.js', dir + '/eusamples.mjs');
 const { makeEu, analyzeEu, detectLanguage, splitWords } = await import(pathToFileURL(dir + '/eu.mjs'));
 const { euSamples } = await import(pathToFileURL(dir + '/eusamples.mjs'));
 const euOf = (l) => makeEu((k, n) => JSON.parse(readFileSync(`assets/eu/${l}/${k}${n}.json`)), l);
-const de = euOf('de'), fr = euOf('fr'), es = euOf('es');
+const de = euOf('de'), fr = euOf('fr'), es = euOf('es'), it = euOf('it'), pt = euOf('pt');
 for (const s of euSamples) assert.strictEqual(detectLanguage(s.paragraphs), s.id.slice(-2));
 assert.strictEqual(detectLanguage(paragraphs), 'en');
 const has = (d, w, base, tr) => assert(d.lookup(w).some((e) => e.word === base && e.tr.includes(tr)), `${w} -> ${base}: ${tr}`);
 has(de, 'ging', 'gehen', 'gitmek'); has(de, 'Häuser', 'haus', 'ev'); has(de, 'Brief', 'brief', 'mektup');
 has(fr, 'allons', 'aller', 'gitmek'); has(fr, 'maison', 'maison', 'ev');
 has(es, 'vive', 'vivir', 'yaşamak'); has(es, 'casa', 'casa', 'ev');
+has(it, 'andato', 'andare', 'gitmek'); has(it, 'casa', 'casa', 'ev'); has(it, 'finestra', 'finestra', 'pencere');
+has(pt, 'foi', 'ir', 'gitmek'); has(pt, 'casa', 'casa', 'ev'); has(pt, 'janela', 'janela', 'pencere');
+// Kök daha seyrekse kelimenin kendisi önde
+assert.strictEqual(es.lookup('casa')[0].word, 'casa');
+assert.strictEqual(it.lookup('libro')[0].word, 'libro');
+assert.strictEqual(es.lookup('fuimos')[0].word, 'ir');
+assert.deepStrictEqual(splitWords("L'uomo dell’acqua", 'it').filter((x) => x.word).map((x) => x.text), ['uomo', 'acqua']);
+copyFileSync('src/verbs.js', dir + '/newverbs.mjs');
+const { VERBS: newVerbs } = await import(pathToFileURL(dir + '/newverbs.mjs'));
+for (const l of ['it', 'pt']) assert(newVerbs[l].length >= 30 && newVerbs[l].every((r) => r.length === 4 && r.every(Boolean)), l);
 const wake = 'Anna steht jeden Morgen um sieben Uhr auf.';
 assert(de.phrases(wake, wake.indexOf('steht')).some((p) => p.word === 'aufstehen'));
 assert.deepStrictEqual(splitWords("L'homme d’ici", 'fr').filter((x) => x.word).map((x) => x.text), ['homme', 'ici']);
@@ -180,7 +190,7 @@ assert.strictEqual(splitWords("L'homme d’ici", 'fr').map((x) => x.text).join('
 for (const s of euSamples) console.log(s.id, analyzeEu(s.paragraphs, euOf(s.id.slice(-2)).rankOf, s.id.slice(-2)).level);
 assert.deepStrictEqual(chapters(['Erstes Kapitel', body, 'Zweites Kapitel', body]).map((c) => c.i), [0, 2]);
 assert.deepStrictEqual(chapters(['Chapitre I', 'Chapitre II', body, 'Chapitre I', body, 'Chapitre II', body]).map((c) => c.i), [3, 5]);
-console.log('Almanca, Fransızca, İspanyolca testleri geçti');
+console.log('Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce testleri geçti');
 
 // Kitap adı, istatistik, oyunlar
 for (const m of ['title', 'srs']) copyFileSync(`src/${m}.js`, `${dir}/${m}.mjs`);

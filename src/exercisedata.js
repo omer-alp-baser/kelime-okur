@@ -50,7 +50,7 @@ function wordPairs(lang, saved, prefs, count) {
   return out;
 }
 
-const ARTICLES = { de: { m: 'der', f: 'die', n: 'das' }, fr: { m: 'un', f: 'une' }, es: { m: 'el', f: 'la' } };
+const ARTICLES = { de: { m: 'der', f: 'die', n: 'das' }, fr: { m: 'un', f: 'une' }, es: { m: 'el', f: 'la' }, it: { m: 'eril (il, lo)', f: 'dişil (la)' }, pt: { m: 'o', f: 'a' } };
 
 function genderQuestions(lang, saved, count) {
   const articles = ARTICLES[lang];

@@ -16,6 +16,8 @@ const GENDERS = {
   de: { m: 'der', f: 'die', n: 'das' },
   fr: { m: '(eril)', f: '(dişil)', mf: '(eril/dişil)' },
   es: { m: 'el', f: 'la', mf: 'el/la' },
+  it: { m: '(eril)', f: '(dişil)', mf: '(eril/dişil)' },
+  pt: { m: 'o', f: 'a', mf: 'o/a' },
 };
 
 export default function WordSheet({ t, selection, saved, known, prefs, note, onToggleSave, onToggleKnown, onNote, onRemoveNote, onClose }) {

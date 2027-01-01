@@ -1,14 +1,17 @@
-# Almanca, Fransızca, İspanyolca verisini üretir (Langle npm paketleri, CC BY-SA 4.0).
-# Kullanım: python3 -I scripts/build-eu.py <açılmış paketler klasörü> <biçim listeleri klasörü> assets/eu
-# <paketler>/{de,de-tr,de-en,...}/package ; <biçimler>/{de,fr,es}.txt (wordfreq top 150000, satır başına bir kelime)
+# Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce verisini üretir (Langle npm paketleri, CC BY-SA 4.0).
+# Kullanım: python3 -I scripts/build-eu.py <açılmış paketler klasörü> <biçim listeleri klasörü> assets/eu [diller]
+# <paketler>/{de,de-tr,de-en,...}/package ; <biçimler>/{de,fr,es,it,pt}.txt (wordfreq top 150000, satır başına bir kelime)
 import sys, json, glob, os
 
 src, tops, out = sys.argv[1:4]
+ALL = ('de', 'fr', 'es', 'it', 'pt')
+# Yalnızca adı verilen dillerin verisi yeniden üretilir; dizin dosyası her zaman hepsini içerir
+build = sys.argv[4:] or ALL
 load = lambda p: json.load(open(p, encoding='utf-8'))
 merged = lambda pattern: {k: v for f in sorted(glob.glob(pattern)) for k, v in load(f).items()}
 POS = {'noun': 'isim', 'verb': 'fiil', 'reflexive': 'dönüşlü fiil', 'adjective': 'sıfat', 'adverb': 'zarf', 'preposition': 'edat',
        'pronoun': 'zamir', 'conjunction': 'bağlaç', 'interjection': 'ünlem', 'article': 'tanımlık', 'determiner': 'belirteç',
-       'numeral': 'sayı', 'proverb': 'atasözü', 'phrase': 'kalıp', 'abbreviation': 'kısaltma'}
+       'numeral': 'sayı', 'auxiliary': 'yardımcı fiil', 'proverb': 'atasözü', 'phrase': 'kalıp', 'abbreviation': 'kısaltma'}
 SHARDS = 24
 
 def shard(w):  # src/eu/core.js ile aynı olmalı
@@ -16,8 +19,7 @@ def shard(w):  # src/eu/core.js ile aynı olmalı
     for c in w: h = (h * 31 + ord(c)) % SHARDS
     return h
 
-index = []
-for lang in ('de', 'fr', 'es'):
+for lang in build:
     tr = merged(f'{src}/{lang}-tr/package/dict-*.json')
     en = merged(f'{src}/{lang}-en/package/dict-*.json')
     lemmas = merged(f'{src}/{lang}/package/lemmas/dict-*.json')
@@ -32,7 +34,10 @@ for lang in ('de', 'fr', 'es'):
         for s in tr.get(w, [[]])[0][:5]:
             # 4. alan doluysa bu bir çekim açıklamasıdır; kök biçim ayrıca bulunur
             if len(s) > 3 and w in lemmas: continue
-            meanings.append([POS.get(s[0], s[0]), s[1], (s[2] or '')[:90] if len(s) > 2 else ''])
+            note = (s[2] or '')[:90] if len(s) > 2 else ''
+            # Kaynaktan yarım gelen tanımlar (açılıp kapanmayan parantez) gösterilmez
+            if note.count('(') != note.count(')'): note = ''
+            meanings.append([POS.get(s[0], s[0]), s[1], note])
         english = [] if meanings else [[POS.get(p, p), d[:120]] for p, d, *_ in en.get(w, [])[:3]]
         if not meanings and not english: continue
         heads[w] = [meanings, english, rank.get(w, 0), gender.get(w, ''), 1 if w in common else 0]
@@ -58,7 +63,7 @@ for lang in ('de', 'fr', 'es'):
     print(lang, 'madde', len(heads), 'Türkçeli', sum(bool(h[0]) for h in heads.values()), 'biçim', len(forms))
 
 lines = ['// scripts/build-eu.py tarafından üretilir. Her dosya ilk kullanımda yüklenir.', 'export default {']
-for lang in ('de', 'fr', 'es'):
+for lang in ALL:
     lines.append(f'  {lang}: {{')
     for name in 'hf':
         lines.append(f'    {name}: [' + ', '.join(f"() => require('./{lang}/{name}{i}.json')" for i in range(SHARDS)) + '],')

@@ -10,7 +10,7 @@ import { matches } from './search';
 import { Card, Empty, IconButton, Label, SERIF, SearchBox } from './ui';
 
 // Dil etiketi: dokununca sıradaki dile geçer (tahmin yanlışsa düzeltmek için)
-const NEXT = { en: 'fr', fr: 'de', de: 'es', es: 'en' };
+const NEXT = { en: 'fr', fr: 'de', de: 'es', es: 'it', it: 'pt', pt: 'en' };
 const LangTag = ({ t, card, onLang }) => {
   const lang = wordLang(card);
   return (

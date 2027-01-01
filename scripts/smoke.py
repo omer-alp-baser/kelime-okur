@@ -135,12 +135,12 @@ wait('Biliyorum'); shot('7-japonca-sozluk'); wait('Kanji'); back()
 tap('İçindekiler'); tap('zorluk analizi'); wait('Tahmini seviye: N'); shot('8-japonca-analiz'); back()
 back(); wait('Kitaplar')
 
-# Almanca, Fransızca, İspanyolca örnekleri: bir kelimeye dokun, sözlük açılsın
+# Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce örnekleri: bir kelimeye dokun, sözlük açılsın
 def show(text):
     for _ in range(8):
         if clear(text): return
         swipe_up()
-for name, starts in [('Almanca örnek', 'Anna steht'), ('Fransızca örnek', 'Claire se'), ('İspanyolca örnek', 'Lucía se')]:
+for name, starts in [('Almanca örnek', 'Anna steht'), ('Fransızca örnek', 'Claire se'), ('İspanyolca örnek', 'Lucía se'), ('İtalyanca örnek', 'Giulia si'), ('Portekizce örnek', 'Beatriz levanta')]:
     show(name); tap(name); wait('1 / ')
     box = next(n.get('bounds') for n in nodes() if starts in n.get('text', ''))
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', box))

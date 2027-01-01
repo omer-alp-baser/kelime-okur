@@ -1,15 +1,12 @@
-## Kelime Okur 5.4: Hatırlama
+## Kelime Okur 5.5: İtalyanca ve Portekizce
 
-**Sana göre tekrar**
-- Zorlandığın kelimeler daha sık sorulur.
-- Son tekrarlarında çok başarılıysan aralar uzar, zorlanıyorsan kısalır (en az 15 tekrardan sonra).
+**İki yeni dil** (toplam 7 oldu)
+- Yaklaşık 35 bin İtalyanca ve 31 bin Portekizce maddelik Türkçe anlamlı sözlük; internetsiz çalışır.
+- Kök biçim (*andato* → andare), kalıplar, tahmini seviye ve seviye testi.
+- Alıştırmalar: fiil çekimi (her dilde 30 düzensiz fiil), tanımlık, cümle kurma, eşleştirme ve diğerleri.
+- Her iki dil için örnek hikâye, kitap arama ve LibriVox sesli kitap desteği.
 
-**İlk gördüğün cümleyle**
-- Tekrar kartında kelime, kaydettiğin cümlenin içinde vurgulu görünür.
-- Altında hangi kitapta ve kaç gün önce kaydettiğin yazar (bu sürümden sonra kaydedilen kelimelerde).
+**Küçük düzeltme**
+- Sık bir kelime artık seyrek kullanılan bir kökün arkasında kalmıyor (ör. İspanyolca *casa* önce "ev" diyor).
 
-**Kaldığın yer**
-- Bir kitabı o gün ilk kez açtığında, en son okuduğun iki cümle hatırlatılır.
-
-**Bölüm sonu mini tur**
-- Yeni bölüme geçince, biten bölümde kaydettiğin en çok 3 kelime sorulur. İstersen hemen kapatıp okumaya devam edersin.
+Seviyeler kelimenin günlük dildeki sıklığından tahmin edilir; bazı Türkçe anlamlar yapay zekâ ile yazılmıştır. Yanlış gördüğün olursa bildir.

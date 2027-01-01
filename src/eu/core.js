@@ -1,4 +1,4 @@
-// Almanca, Fransızca, İspanyolca: kelime ayırma, kök bulma, kalıplar, seviye. Veriden bağımsız, testte de çalışır.
+// Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce: kelime ayırma, kök bulma, kalıplar, seviye. Veriden bağımsız, testte de çalışır.
 export const SHARDS = 24;
 export const shard = (w) => {
   let h = 0;
@@ -11,6 +11,10 @@ const WORD = new RegExp(`([${LETTER}]+(?:['’-][${LETTER}]+)*)`);
 // Fransızcada l'homme, j'ai, qu'il: kesme işaretinden önceki kısım ayrı kelimedir
 const ELISION = /^((?:l|d|j|m|t|s|c|n|qu|jusqu|lorsqu|puisqu|quoiqu)['’])(.+)$/i;
 
+// İtalyancada l'uomo, dell'anno, nell'aria, un'amica
+const ELISION_IT = /^((?:l|d|c|m|t|s|v|n|un|all|dall|dell|nell|sull|coll|quest|quell|bell|sant|tutt|dov|com)['’])(.+)$/i;
+const ELIDED = { fr: ELISION, it: ELISION_IT };
+
 export const clean = (word) => word.toLowerCase().replace(/’/g, "'").replace(new RegExp(`^[^${LETTER}]+|[^${LETTER}]+$`, 'g'), '');
 
 export function splitWords(text, lang) {
@@ -18,7 +22,7 @@ export function splitWords(text, lang) {
   let at = 0;
   const push = (part, word) => { out.push({ text: part, at, word }); at += part.length; };
   text.split(WORD).forEach((part, i) => {
-    const elided = i % 2 === 1 && lang === 'fr' && part.match(ELISION);
+    const elided = i % 2 === 1 && ELIDED[lang] && part.match(ELIDED[lang]);
     if (elided) { push(elided[1], false); push(elided[2], true); }
     else push(part, i % 2 === 1);
   });
@@ -62,7 +66,9 @@ export function makeEu(part, lang) {
     bases(w).forEach(add);
     // Kelime yalnızca bir çekim olarak da geçiyorsa (allons, fuimos) kök öne gelsin
     const root = bases(w)[0];
-    if (root) found.sort((a, b) => (b.word === root) - (a.word === root));
+    // Kelime kökünden daha sık kullanılıyorsa (casa / casar, libro / librar) kendisi önde kalır
+    const own = head(w)?.[2];
+    if (root && !(own && own < (head(root)?.[2] || Infinity))) found.sort((a, b) => (b.word === root) - (a.word === root));
     if (!found.length && w.includes('-')) w.split('-').forEach(add);
     if (!found.length && lang === 'de') compound(w).forEach(add);
     return found.sort((a, b) => (b.tr !== '') - (a.tr !== ''));
@@ -176,6 +182,8 @@ const STOP = {
   de: 'der die das und ist nicht ein eine er sie ich zu den mit sich auf dem war auch es von aber wie noch',
   fr: 'le la les et est un une il elle je que qui des du pas dans ne ce pour sur avec au mais était',
   es: 'el la los las y que de en un una no se por con su para es lo como más pero era del',
+  it: 'il di che è e la non per una sono gli della nel con anche ma più lo suo questo era',
+  pt: 'o que de e do da não uma um em os com para se na por mais as dos ao foi ele ela seu',
 };
 export function detectLanguage(paragraphs) {
   const sets = Object.entries(STOP).map(([l, s]) => [l, new Set(s.split(' '))]);

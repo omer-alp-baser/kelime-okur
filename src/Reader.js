@@ -224,7 +224,7 @@ export default function Reader({ t, prefs, onPrefs, book, position, onPosition, 
   const speedOfBook = pace >= 8 && pace <= 25 ? pace : 15;
 
   // Otomatik eşitleme: sesin bir parçası telefonda yazıya dökülüp kitapta aranır
-  const canAuto = ['en', 'de', 'fr', 'es'].includes(lang);
+  const canAuto = ['en', ...EU].includes(lang);
   const auto = canAuto && !!prefs.autoSync && !!book.audio && modelReady();
   const autoOn = useRef(false);
   autoOn.current = auto;

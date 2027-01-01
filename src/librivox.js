@@ -1,5 +1,5 @@
 // LibriVox: gönüllülerin seslendirdiği, kamu malı sesli kitaplar
-const LANGUAGE = { en: 'English', de: 'German', fr: 'French', es: 'Spanish', ja: 'Japanese' };
+const LANGUAGE = { en: 'English', de: 'German', fr: 'French', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' };
 
 // Alt başlık ve parantez olmadan ad
 export const baseTitle = (title) => title.split(/[:;(\[]| - /)[0].trim();
