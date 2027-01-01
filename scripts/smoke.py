@@ -238,7 +238,7 @@ tap('Deneme sesli kitap'); tap('Kaydı sil'); wait('Yüklemek istiyor'); back()
 reveal_down('Deneme seçenekleri'); tap('Deneme seçenekleri'); tap('Kapak tasarımları'); shot('23-tasarimlar'); tap('Tasarım: Alpler'); wait('Gün batımı'); tap('Tasarım: Alpler'); wait('Gece'); shot('23-gece'); back()
 # Başka uygulamadan paylaşılan metin kitap olarak eklenmeli (uygulama açıkken)
 adb('shell', "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'PaylasimDenemesi' -n " + P + "/.MainActivity")
-wait('Kitaplığa eklendi', 40); shot('32-paylasim'); tap('OK'); wait('PaylasimDenemesi')
+wait('Kitaplığa eklendi', 40); shot('32-paylasim'); tap('Tamam'); wait('PaylasimDenemesi')
 
 # Otomatik eşitleme: giriş konuşmalı bir kayıt, önsözlü bir kitapta doğru yeri bulmalı (model internetten iner)
 def seed_speech():
