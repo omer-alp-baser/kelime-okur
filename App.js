@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as store from './src/storage';
 import Intro from './src/Intro';
 import { listenShared } from './src/incoming';
-import { articleOf, textOf } from './src/article';
+import { articleOf, linkIn, textOf } from './src/article';
 import { paginate, parseEpub, parseText } from './src/parse';
 import { parseMobi } from './src/mobi';
 import { fetchWithTimeout } from './src/gutenberg';
@@ -111,7 +111,7 @@ export default function App() {
     }
   };
 
-  const addBook = async (fileName, raw, meta = '', cover = null, gid = null) => {
+  const addBook = async (fileName, raw, meta = '', cover = null, gid = null, tag = '') => {
     const paragraphs = raw.map(tidy).filter(Boolean);
     if (!paragraphs.length) throw new Error('Kitapta okunabilir metin yok (taranmış sayfalar desteklenmez)');
     const id = String(Date.now());
@@ -119,7 +119,7 @@ export default function App() {
     const title = guessTitle(paragraphs, fileName, meta);
     // Kapak kaydedilemezse kitap yine eklenir
     const image = cover ? await store.saveCover(id, cover.bytes, cover.ext).catch(() => null) : null;
-    setBooks((b) => [{ id, title, status: 'todo', lang: languageOf(paragraphs), ...(gid && { gid }), ...(image && { cover: image }) }, ...b]);
+    setBooks((b) => [{ id, title, status: 'todo', lang: languageOf(paragraphs), ...(gid && { gid }), ...(tag && { tag }), ...(image && { cover: image }) }, ...b]);
   };
 
   // Yükleniyor penceresi ekrana çizilsin diye ağır işten önce kısa süre beklenir
@@ -181,10 +181,10 @@ export default function App() {
   // Paylaşılan metin doğrudan, bağlantı ise sayfadaki yazı alınarak kitap olarak eklenir
   const addShared = (value) => run(async () => {
     await show('Paylaşılan ekleniyor…');
-    const link = value.match(/^https?:\/\/\S+$/)?.[0];
+    const link = linkIn(value);
     const { title, paragraphs } = link ? articleOf(await fetchWithTimeout(link, 30000)) : textOf(value);
     if (link && paragraphs.length < 2) throw new Error('Bu sayfada okunacak yazı bulunamadı. Metni seçip “Paylaş” ile gönderebilirsin.');
-    await addBook(title || 'Paylaşılan yazı', paragraphs, title);
+    await addBook(title || 'Paylaşılan yazı', paragraphs, title, null, null, link ? 'Makale' : '');
     setBook(null); setDiscover(false); setTab('library');
     Alert.alert('Kitaplığa eklendi', title);
   }, 'Paylaşılan eklenemedi');
@@ -200,6 +200,8 @@ export default function App() {
   const download = (r) => run(async () => {
     await show('Kitap indiriliyor…');
     const text = await fetchWithTimeout(r.url, 60000);
+    // Sesli kayıtların "metni" yalnızca kısa bir lisans yazısıdır
+    if (text.length < 4000) throw new Error('Bu kayıtta okunacak metin yok (sesli kayıt olabilir). Listeden başka bir sonucu dene.');
     let cover = null;
     try {
       const image = await fetchWithTimeout(`https://www.gutenberg.org/cache/epub/${r.id}/pg${r.id}.cover.medium.jpg`, 15000, 'arrayBuffer');
@@ -464,12 +466,12 @@ export default function App() {
             onActivity={activity} onAddCard={toggleSave} onKnow={toggleKnown} stats={stats}
             onWord={setSelection} onBack={() => setBook(null)} />
         ) : discover ? (
-          <Discover t={t} onMeasure={measure} onBack={() => setDiscover(false)} onDownload={download} />
+          <Discover t={t} prefs={prefs} onMeasure={measure} onBack={() => setDiscover(false)} onDownload={download} />
         ) : (
           <>
             <View style={{ flex: 1 }}>
               {tab === 'library' ? (
-                <Library t={t} notices={notices} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook}
+                <Library t={t} notices={notices} prefs={prefs} books={books} samples={[sample, sampleJa, ...euSamples]} onOpen={open} onImport={importBook} onLink={addShared}
                   onDiscover={() => setDiscover(true)} onSettings={() => setSettings(true)} onDelete={remove} onUpdate={updateBook}
                   stats={stats} onStats={() => setShowStats(true)} onPickCover={pickCover} onRemoveCover={(b) => setCover(b, undefined)}
                   downloads={downloads} onDownloadAudio={downloadAudio} onDeleteAudio={removeAudio} />

@@ -7,12 +7,19 @@ export const decode = (s) => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, e) => {
 });
 const plain = (html) => decode(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
 
+// Yalnız bağlantı ya da "Başlık https://…" biçimindeki kısa paylaşım bağlantı sayılır
+export function linkIn(shared) {
+  const url = shared.match(/https?:\/\/[^\s<>"]+/)?.[0];
+  return url && shared.replace(url, '').trim().length <= 200 ? url : null;
+}
+
 export function articleOf(html) {
-  const clean = html.replace(/<(script|style|noscript|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
-  const body = clean.match(/<article\b[\s\S]*<\/article>/i)?.[0] || clean;
+  const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|nav|header|footer|aside|form|figure|button|svg)\b[\s\S]*?<\/\1>/gi, ' ');
+  const body = clean.match(/<article\b[\s\S]*<\/article>/i)?.[0] || clean.match(/<main\b[\s\S]*<\/main>/i)?.[0] || clean;
   const paragraphs = [...body.matchAll(/<(p|h2|h3|li|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
-    .map((m) => plain(m[2])).filter((x) => x.length > 30);
-  const title = plain(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '');
+    .map((m) => plain(m[2])).filter((x, i, all) => x.length > 30 && all.indexOf(x) === i);
+  const og = html.match(/<meta[^>]+property=["']og:title["'][^>]*?content=(["'])([\s\S]*?)\1/i)?.[2];
+  const title = plain(og || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '');
   return { title, paragraphs };
 }
 

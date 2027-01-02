@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { WEB } from './platform';
-import { Alert, Modal, ScrollView, Text, View, Platform } from 'react-native';
+import { Alert, Modal, ScrollView, Share, Text, View, Platform } from 'react-native';
 import { pinWidget } from './widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NightFilter from './NightFilter';
 import { EMPTY_DAY, history, isActive, monthDays, totals, week } from './stats';
 import { badges } from './badges';
+import { story } from './story';
 import { MONTHS, monthKey } from './report';
 import { day } from './srs';
 import { LANGS } from './lang';
@@ -45,6 +46,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
   const [month, setMonth] = useState(0); // 0: bu ay, -1: geçen ay…
   const shown = monthKey(month);
   const earned = badges(stats, books, learned);
+  const lines = story(stats, books, learned, prefs.recall);
   const preset = at.minute === 0 && HOURS.includes(at.hour);
   const custom = !GOALS.includes(goal);
   const set = (change) => setPicker((p) => ({ ...p, ...change }));
@@ -75,6 +77,18 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
           </Card>
           <Button t={t} icon="award" label="Aylık ve yıllık karne" onPress={onReport} />
           {Platform.OS === 'android' && <Button t={t} ghost icon="layout" label="Widget'ı ana ekrana ekle" onPress={() => { if (!pinWidget()) Alert.alert('Widget', 'Ana ekranda boş bir yere basılı tutup Widget\'lar listesinden Kelime Okur\'u seç.'); }} />}
+          {lines.length > 0 && (
+            <Card t={t} style={{ gap: 8 }}>
+              <Label t={t} icon="map">İlerleme hikâyen</Label>
+              {lines.map(([icon, text]) => (
+                <View key={icon} style={{ flexDirection: 'row', gap: 10 }}>
+                  <Icon name={icon} size={16} color={t.accent} />
+                  <Text style={{ flex: 1, color: t.text }}>{text}</Text>
+                </View>
+              ))}
+              {!WEB && <Button t={t} small ghost icon="share-2" label="Hikâyemi paylaş" onPress={() => Share.share({ message: `Kelime Okur ile yolculuğum\n${lines.map((l) => l[1]).join('\n')}` }).catch(() => {})} />}
+            </Card>
+          )}
           <Card t={t} style={{ gap: 10 }}>
             <Choice t={t} label="Kelime seviyen (kitap zorluğu için)" icon="trending-up" value={lang} options={Object.entries(LANGS).map(([code, x]) => [code, x.name])} onChange={setLang} />
             <Choice t={t} label={`${LANGS[lang].name} seviyesi`} icon="bar-chart" value={userLevel(prefs, lang)}

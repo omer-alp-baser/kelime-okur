@@ -13,7 +13,7 @@ import { Button, Card, Choice, Icon, IconButton, Label, SERIF, SearchBox, Sheet,
 
 export const STATUSES = [['todo', 'Okunacak'], ['reading', 'Okunuyor'], ['done', 'Bitti']];
 
-export default function Library({ t, notices = [], prefs, books, samples, onOpen, onImport, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, downloads, onDownloadAudio, onDeleteAudio }) {
+export default function Library({ t, notices = [], prefs, books, samples, onOpen, onImport, onLink, onDiscover, onSettings, onDelete, onUpdate, stats, onStats, onPickCover, onRemoveCover, downloads, onDownloadAudio, onDeleteAudio }) {
   const [shelf, setShelf] = useState('all');
   const [editing, setEditing] = useState(null);
   const [tag, setTag] = useState('');
@@ -21,6 +21,13 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
   const [listening, setListening] = useState(null);
   const [designs, setDesigns] = useState(false);
   const [query, setQuery] = useState('');
+  const [link, setLink] = useState(null); // null: kapalı
+  const addLink = () => {
+    const url = link.trim();
+    if (!url) return;
+    setLink(null);
+    onLink(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  };
   const audible = books.find((b) => b.id === listening && b.audio);
   const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
 
@@ -90,6 +97,9 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
           <Icon name="chevron-right" size={22} color={t.onAccent} />
         </Pressable>
 
+        {/* Tarayıcı başka siteleri okutmadığı için web sürümünde yok */}
+        {!WEB && <Button t={t} small ghost icon="link" label="Bağlantıdan makale ekle" onPress={() => setLink('')} />}
+
         <Pressable onPress={onStats} accessibilityRole="button">
           <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
             <Icon name="target" size={18} color={t.accent} />
@@ -113,6 +123,15 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
       {audible && (
         <AudioModal t={t} book={audible} progress={downloads[audible.id]} onDownload={() => onDownloadAudio(audible)}
           onDelete={() => onDeleteAudio(audible)} onVoice={(voice) => onUpdate(audible.id, { voice })} onClose={() => setListening(null)} />
+      )}
+
+      {link !== null && (
+        <Sheet t={t} prefs={prefs} title="Makale ekle" onClose={() => setLink(null)}>
+          <Text style={{ color: t.sub }}>Yazının bağlantısını yapıştır. Tarayıcıda "Paylaş → Kelime Okur" demen de yeterli.</Text>
+          <TextInput value={link} onChangeText={setLink} onSubmitEditing={addLink} autoFocus autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={t.sub}
+            style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: t.text }} />
+          <Button t={t} icon="download" label="Yazıyı getir" onPress={addLink} disabled={!link.trim()} />
+        </Sheet>
       )}
 
       {edited && (

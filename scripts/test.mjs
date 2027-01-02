@@ -406,3 +406,21 @@ assert.match(first('book'), /^kitap/);
 assert.ok(first('the').length > 0);
 assert.strictEqual(meaningText({ tr: [], en: [['n', 'a thing']] }), 'a thing');
 console.log('kısa anlam testleri geçti:', ['drawer', 'went', 'run', 'light', 'found', 'leaves', 'thing'].map((w) => `${w} → ${first(w)}`).join(' | '));
+
+// v6.0: makale bağlantısı, öneriler, ilerleme hikâyesi
+for (const [m, from] of [['article6', 'article'], ['suggest6', 'suggest']]) writeFileSync(`${dir}/${m}.mjs`, readFileSync(`src/${from}.js`, 'utf8'));
+const a6 = await import(pathToFileURL(`${dir}/article6.mjs`));
+assert.strictEqual(a6.linkIn('Great story https://example.com/a?b=1'), 'https://example.com/a?b=1');
+assert.strictEqual(a6.linkIn('x'.repeat(300) + ' https://example.com'), null);
+assert.strictEqual(a6.linkIn('no link here'), null);
+assert.strictEqual(a6.articleOf('<meta property="og:title" content="It\'s here"><title>T</title><main><p>A paragraph long enough to be kept in.</p><p>A paragraph long enough to be kept in.</p></main>').title, "It's here");
+const { suggestFor } = await import(pathToFileURL(`${dir}/suggest6.mjs`));
+for (const lang of ['en', 'de', 'fr', 'es', 'it', 'pt']) for (const level of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) assert.ok(suggestFor(lang, level).length, lang + level);
+writeFileSync(`${dir}/story6.mjs`, readFileSync('src/story.js', 'utf8').replace("'./stats'", "'./stats.mjs'").replace("'./srs'", "'./srs.mjs'").replace("'./report'", "'./report6.mjs'"));
+writeFileSync(`${dir}/report6.mjs`, "export const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];");
+const { story: tell } = await import(pathToFileURL(`${dir}/story6.mjs`));
+assert.deepStrictEqual(tell({}, [], 0), []);
+const told = tell({ '2026-11-20': { seconds: 600, added: 1, reviews: 0 }, '2026-12-30': { seconds: 1200, added: 0, reviews: 3 } }, [{ status: 'done' }], 12, '', new Date(2027, 0, 2));
+assert.strictEqual(told[0][1], 'Yolculuğun 20 Kasım 2026 günü başladı.');
+assert.ok(told.some(([, x]) => x.includes('10 dakika daha fazla')));
+assert.strictEqual(new Set(told.map((x) => x[0])).size, told.length);
