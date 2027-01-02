@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as store from './src/storage';
 import Intro from './src/Intro';
 import { listenShared } from './src/incoming';
-import { articleOf, linkIn, textOf } from './src/article';
+import { articleOf, isPdf, linkIn, linkName, nextLink, textOf, toBase64 } from './src/article';
 import { paginate, parseEpub, parseText } from './src/parse';
 import { parseMobi } from './src/mobi';
 import { fetchWithTimeout } from './src/gutenberg';
@@ -178,13 +178,34 @@ export default function App() {
     throw new Error('Desteklenen türler: EPUB, PDF, MOBI, AZW3, TXT, ZIP');
   };
 
-  // Paylaşılan metin doğrudan, bağlantı ise sayfadaki yazı alınarak kitap olarak eklenir
+  // Bağlantıdaki PDF ya da web yazısı; ara sayfaysa bir kez daha ilerlenir
+  const readLink = async (url, hop = 0) => {
+    const bytes = new Uint8Array(await fetchWithTimeout(url, 60000, 'arrayBuffer'));
+    if (isPdf(bytes)) {
+      if (WEB) throw new Error('PDF şimdilik yalnızca Android uygulamasında açılıyor.');
+      if (bytes.length > 40e6) throw new Error('PDF 40 MB’tan büyük. İndirip “Kitap Ekle” ile deneyebilirsin.');
+      return { pdf: await extractPdf(toBase64(bytes)) };
+    }
+    const html = new TextDecoder('utf-8').decode(bytes);
+    const article = articleOf(html);
+    const next = article.paragraphs.length < 2 && hop < 2 && nextLink(html, url);
+    return next ? readLink(next, hop + 1) : article;
+  };
+
+  // Paylaşılan metin doğrudan, bağlantı ise sayfadaki yazı ya da PDF alınarak kitap olarak eklenir
   const addShared = (value) => run(async () => {
     await show('Paylaşılan ekleniyor…');
     const link = linkIn(value);
-    const { title, paragraphs } = link ? articleOf(await fetchWithTimeout(link, 30000)) : textOf(value);
-    if (link && paragraphs.length < 2) throw new Error('Bu sayfada okunacak yazı bulunamadı. Metni seçip “Paylaş” ile gönderebilirsin.');
-    await addBook(title || 'Paylaşılan yazı', paragraphs, title, null, null, link ? 'Makale' : '');
+    const found = link ? await readLink(link) : textOf(value);
+    let title = found.title;
+    if (found.pdf) {
+      const { paragraphs, cover } = found.pdf;
+      title = linkName(value, link);
+      await addBook(title, paragraphs, found.pdf.title, cover ? { bytes: fromBase64(cover), ext: 'jpg' } : null, null, 'Makale');
+    } else {
+      if (link && found.paragraphs.length < 2) throw new Error('Bu sayfada okunacak yazı bulunamadı. Metni seçip “Paylaş” ile gönderebilirsin.');
+      await addBook(title || 'Paylaşılan yazı', found.paragraphs, title, null, null, link ? 'Makale' : '');
+    }
     setBook(null); setDiscover(false); setTab('library');
     Alert.alert('Kitaplığa eklendi', title);
   }, 'Paylaşılan eklenemedi');

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { WEB } from './platform';
-import { Alert, Modal, ScrollView, Share, Text, View, Platform } from 'react-native';
+import { Alert, Modal, ScrollView, Text, View, Platform } from 'react-native';
 import { pinWidget } from './widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NightFilter from './NightFilter';
 import { EMPTY_DAY, history, isActive, monthDays, totals, week } from './stats';
 import { badges } from './badges';
 import { story } from './story';
+import StoryCard from './StoryCard';
 import { MONTHS, monthKey } from './report';
 import { day } from './srs';
 import { LANGS } from './lang';
@@ -46,6 +47,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
   const [month, setMonth] = useState(0); // 0: bu ay, -1: geçen ay…
   const shown = monthKey(month);
   const earned = badges(stats, books, learned);
+  const [sharing, setSharing] = useState(false);
   const lines = story(stats, books, learned, prefs.recall);
   const preset = at.minute === 0 && HOURS.includes(at.hour);
   const custom = !GOALS.includes(goal);
@@ -86,7 +88,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
                   <Text style={{ flex: 1, color: t.text }}>{text}</Text>
                 </View>
               ))}
-              {!WEB && <Button t={t} small ghost icon="share-2" label="Hikâyemi paylaş" onPress={() => Share.share({ message: `Kelime Okur ile yolculuğum\n${lines.map((l) => l[1]).join('\n')}` }).catch(() => {})} />}
+              {!WEB && <Button t={t} small ghost icon="share-2" label="Hikâyemi paylaş" onPress={() => setSharing(true)} />}
             </Card>
           )}
           <Card t={t} style={{ gap: 10 }}>
@@ -175,6 +177,7 @@ export default function Stats({ t, prefs, stats, books, learned, onReport, onCha
             </View>
           </Card>
         </ScrollView>
+        {sharing && <StoryCard t={t} prefs={prefs} lines={lines} onClose={() => setSharing(false)} />}
         {testing && <LevelTest t={t} prefs={prefs} lang={lang} onClose={() => setTesting(false)} onDone={(level) => { setLevel(level); setTesting(false); }} />}
         {picker && (
           <Sheet t={t} prefs={prefs} title={picker.kind === 'time' ? 'Hatırlatma saati' : 'Günlük hedefin'} onClose={() => setPicker(null)}>

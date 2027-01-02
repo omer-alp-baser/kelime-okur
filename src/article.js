@@ -13,6 +13,31 @@ export function linkIn(shared) {
   return url && shared.replace(url, '').trim().length <= 200 ? url : null;
 }
 
+// PDF dosyaları "%PDF" ile başlar
+export const isPdf = (bytes) => String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-';
+
+export function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// PDF'in adı: paylaşımdaki yazı, yoksa bağlantının son parçası
+export function linkName(shared, url) {
+  const text = shared.replace(url, '').trim();
+  if (text) return text;
+  const last = url.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop();
+  try { return decodeURIComponent(last); } catch { return last; }
+}
+
+// Yazı içermeyen ara sayfa başka adrese gönderiyorsa (yönlendirme ya da makalenin PDF'i) o adres
+export function nextLink(html, base) {
+  const found = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*?url=['"]?([^"'>\s]+)/i)?.[1]
+    || html.match(/<meta[^>]+name=["']citation_pdf_url["'][^>]*?content=["']([^"']+)/i)?.[1];
+  if (!found) return null;
+  try { return new URL(decode(found), base).href; } catch { return null; }
+}
+
 export function articleOf(html) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|nav|header|footer|aside|form|figure|button|svg)\b[\s\S]*?<\/\1>/gi, ' ');
   const body = clean.match(/<article\b[\s\S]*<\/article>/i)?.[0] || clean.match(/<main\b[\s\S]*<\/main>/i)?.[0] || clean;

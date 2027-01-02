@@ -26,7 +26,8 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
     const url = link.trim();
     if (!url) return;
     setLink(null);
-    onLink(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    // "dosya.pdf https://…" gibi yapıştırılanlar olduğu gibi gider
+    onLink(/https?:\/\//i.test(url) ? url : `https://${url}`);
   };
   const audible = books.find((b) => b.id === listening && b.audio);
   const minutes = Math.floor((stats[day()]?.seconds || 0) / 60);
@@ -127,7 +128,7 @@ export default function Library({ t, notices = [], prefs, books, samples, onOpen
 
       {link !== null && (
         <Sheet t={t} prefs={prefs} title="Makale ekle" onClose={() => setLink(null)}>
-          <Text style={{ color: t.sub }}>Yazının bağlantısını yapıştır. Tarayıcıda "Paylaş → Kelime Okur" demen de yeterli.</Text>
+          <Text style={{ color: t.sub }}>Yazının ya da PDF’in bağlantısını yapıştır. Tarayıcıda "Paylaş → Kelime Okur" demen de yeterli.</Text>
           <TextInput value={link} onChangeText={setLink} onSubmitEditing={addLink} autoFocus autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" placeholderTextColor={t.sub}
             style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: t.text }} />
           <Button t={t} icon="download" label="Yazıyı getir" onPress={addLink} disabled={!link.trim()} />

@@ -424,3 +424,14 @@ const told = tell({ '2026-11-20': { seconds: 600, added: 1, reviews: 0 }, '2026-
 assert.strictEqual(told[0][1], 'Yolculuğun 20 Kasım 2026 günü başladı.');
 assert.ok(told.some(([, x]) => x.includes('10 dakika daha fazla')));
 assert.strictEqual(new Set(told.map((x) => x[0])).size, told.length);
+
+// v6.1: PDF bağlantıları
+assert.ok(a6.isPdf(new TextEncoder().encode('%PDF-1.7')));
+assert.ok(!a6.isPdf(new TextEncoder().encode('<html>')));
+assert.strictEqual(a6.toBase64(new Uint8Array(70000)), Buffer.alloc(70000).toString('base64'));
+assert.strictEqual(a6.linkName('10.17064-x.pdf https://share.google/abc', 'https://share.google/abc'), '10.17064-x.pdf');
+assert.strictEqual(a6.linkName('https://a.org/b/Uzun%20yaz%C4%B1.pdf?x=1', 'https://a.org/b/Uzun%20yaz%C4%B1.pdf?x=1'), 'Uzun yazı.pdf');
+assert.strictEqual(a6.nextLink('<meta http-equiv="refresh" content="0; url=/d.pdf">', 'https://a.org/x'), 'https://a.org/d.pdf');
+assert.strictEqual(a6.nextLink('<meta name="citation_pdf_url" content="https://b.org/m.pdf">', 'https://a.org'), 'https://b.org/m.pdf');
+assert.strictEqual(a6.nextLink('<p>x</p>', 'https://a.org'), null);
+console.log('PDF bağlantı testleri geçti');
